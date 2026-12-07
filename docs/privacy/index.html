@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Privacy · Group Chat Wrapped</title>
+<meta name="description" content="Group Chat Wrapped doesn't collect anything. Your Messages and Contacts are read in your browser and never uploaded.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<style>
+body{margin:0;background:#0d0d0d;color:#f0efec;font:17px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:680px;margin:0 auto;padding:56px 22px 72px}
+a{color:inherit}
+.back{color:#c3c2b7;font-size:15px;text-decoration:none}
+.back:hover{text-decoration:underline}
+h1{font-size:40px;letter-spacing:-.03em;line-height:1.05;margin:22px 0 10px}
+.lede{font-size:20px;color:#c3c2b7;margin:0 0 34px}
+h2{font-size:19px;margin:34px 0 8px}
+p,li{color:#c3c2b7}
+ul{padding-left:22px}
+li{margin:6px 0}
+b{color:#f0efec}
+.updated{color:#898781;font-size:14px;margin-top:44px;border-top:1px solid rgba(255,255,255,.1);padding-top:18px}
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="../">← Group Chat Wrapped</a>
+  <h1>Privacy</h1>
+  <p class="lede">The short version: we don't collect anything. Your messages and contacts never leave your computer unless you choose to share your finished deck.</p>
+
+  <h2>Your Messages and Contacts</h2>
+  <ul>
+    <li>When you drop your Messages or AddressBook folder onto the page, the files are read by code running <b>inside your own browser tab</b>. They are never uploaded anywhere.</li>
+    <li>From the Messages folder, only <b>chat.db</b> and <b>chat.db-wal</b> are opened. From the AddressBook folder, only the contacts databases are opened, and only names, phone numbers and email addresses are read. Photos, attachments and everything else are ignored.</li>
+    <li>Nothing is saved. There are no accounts, and closing the tab clears everything. Once the page has loaded, it works with Wi-Fi turned off.</li>
+    <li>The page is locked down by a security policy that only lets it talk to its own website, and finished decks are blocked from connecting to anything at all.</li>
+  </ul>
+
+  <h2>Share links</h2>
+  <ul>
+    <li>A share link contains the whole deck, packed into the part of the link after the <b>#</b>. Browsers never send that part to any server, so we never receive it and nothing is stored anywhere.</li>
+    <li>Because the deck lives in the link, <b>anyone who has the link can open it</b>. Share it in your group chat, not publicly. We can't see, change or delete links, because there's nothing on our end to delete.</li>
+    <li>Photos you save and decks you download are created on your device.</li>
+  </ul>
+
+  <h2>What we don't do</h2>
+  <ul>
+    <li>No cookies, analytics, ads, trackers or third-party scripts.</li>
+    <li>No accounts, sign-ins or email addresses.</li>
+    <li>We don't sell, share or even have any of your data.</li>
+  </ul>
+
+  <h2>Hosting</h2>
+  <p>The site is hosted on GitHub Pages. Like any website host, GitHub may record basic technical details when a page loads, such as your IP address and browser type. That's covered by <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">GitHub's privacy statement</a>. We don't have access to those records, and they never include your messages, contacts or decks.</p>
+
+  <h2>Your friends are in it too</h2>
+  <p>A deck includes the names and some messages of the people in your group chat. Please share it with them, not with the world. If you'd like to share more widely, choose “Hide message text” before copying your link.</p>
+
+  <h2>Check for yourself</h2>
+  <p>Group Chat Wrapped is open source. Every line of code is on <a href="https://github.com/grkapoor17/groupchat-wrapped" target="_blank" rel="noopener">GitHub</a>, and you can ask questions or report problems there.</p>
+  <p>Group Chat Wrapped isn't affiliated with Apple or Spotify.</p>
+
+  <p class="updated">Last updated December 7, 2026</p>
+</main>
+</body>
+</html>
