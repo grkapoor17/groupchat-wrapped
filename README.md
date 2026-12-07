@@ -10,7 +10,7 @@ It runs entirely on your Mac. Nothing is uploaded anywhere.
 
 ## Make yours: no install, no Terminal
 
-**👉 [grkapoor17.github.io/groupchat-wrapped](https://grkapoor17.github.io/groupchat-wrapped/)**
+**[grkapoor17.github.io/groupchat-wrapped](https://grkapoor17.github.io/groupchat-wrapped/)**
 
 Drag your Messages folder (and, optionally, your Contacts folder) onto the page, then pick a group chat. Your deck is ready in seconds. It all runs inside your browser tab: the file is never uploaded, and the page works with Wi-Fi off once it's loaded. You need a Mac with Messages and a computer browser.
 
@@ -45,16 +45,16 @@ For names, the tool asks the Contacts app, and macOS shows a one-time "allow acc
 
 ## What's in the deck
 
-- 📈 Messages this year vs last year, the loudest day and the longest streak
-- 🗓️ Peak month and the chat's prime time (weekday × hour heatmap)
-- 🏆 The leaderboard, with rank changes since last year
-- 🚪 Who starts conversations, and ⚡ who replies fastest (and slowest 🐢)
-- ❤️ Tapbacks: the hype person, the crowd favorite, the lurker
-- 🏜️ A roast of the driest texter, and 😂 the class clown
-- 💘 Biggest fan: who taps back on whose texts the most
-- 😭 Emoji of the year and everyone's favorite
-- 🔤 Signature words: the word each person says way more than anyone else
-- 🏆 Message of the year, plus a closing awards page
+- Messages this year vs last year, the loudest day and the longest streak
+- Peak month and the chat's prime time (a weekday × hour heatmap)
+- The leaderboard, with rank changes since last year
+- Who starts conversations, and who replies fastest and slowest
+- Tapbacks: the hype person, the crowd favorite and the lurker
+- A roast of the driest texter, and the class clown
+- Biggest fan: who taps back on whose texts the most
+- Emoji of the year, and everyone's favorite
+- Signature words: the word each person says far more than anyone else
+- Message of the year, plus a closing awards page
 
 ## Privacy
 
