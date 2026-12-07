@@ -85,7 +85,16 @@ input[type=text]:focus,select:focus{outline:2px solid #9085e9;outline-offset:0;b
 .side h3{font-size:16px;margin:18px 0 6px}
 .side ol{padding-left:20px;color:var(--ink2);font-size:14px;margin:0}
 .side li{margin:6px 0}
-.side .warn{color:var(--muted);font-size:13px;margin-top:12px}
+.side .warn{color:var(--muted);font-size:13px;margin-top:14px}
+.side .hint{color:var(--muted);font-size:13px;margin:-2px 0 14px}
+.side .row2{display:flex;gap:8px;margin-top:6px}
+.side .row2 .btn{flex:1;margin:0;font-size:14px;padding:9px 10px}
+.btn.ghost{background:transparent}
+.photostatus{font-size:13px;color:var(--ink2);margin:-2px 0 12px;min-height:0}
+.photostatus .btn{width:auto;margin:8px 8px 0 0;font-size:14px;padding:8px 14px}
+details.other{margin-top:14px;font-size:13px;color:var(--muted)}
+details.other summary{cursor:pointer}
+details.other p{margin:8px 0 0}
 .linkbtn{font:inherit;background:none;border:0;padding:0;color:var(--ink2);text-decoration:underline;cursor:pointer}
 .pill{font-size:12px;font-weight:600;color:#c8c1ff;background:rgba(98,80,214,.22);border:1px solid rgba(144,133,233,.45);border-radius:99px;padding:2px 10px;margin-left:2px}
 @media (max-width:760px){.result{grid-template-columns:1fr}.phone{width:100%;max-width:380px;margin:0 auto}.people{grid-template-columns:1fr}}
@@ -187,15 +196,20 @@ footer p{margin:6px 0}
       <div class="result">
         <div class="phone"><iframe id="deck" title="Your Wrapped deck"></iframe></div>
         <div class="side">
-          <button class="btn primary" id="full">Open full screen ↗</button>
-          <button class="btn" id="download">Download deck</button>
-          <button class="btn" id="again">Make another</button>
-          <h3>Share it with the group</h3>
-          <ol>
-            <li><b>Easiest:</b> open it full screen, screenshot the slides and send them to the chat.</li>
-            <li><b>As a link:</b> download the deck, put it in a new folder, and drag that folder onto <a href="https://app.netlify.com/drop" target="_blank" rel="noopener">app.netlify.com/drop</a> (free account). New Netlify links start private: switch it to public under Project configuration ▸ General ▸ Visitor access. Then text the link.</li>
-          </ol>
+          <h3 style="margin-top:0">Share it with the group</h3>
+          <button class="btn primary" id="sharelink">Copy share link</button>
+          <p class="hint" id="sharehint">Paste it into your group chat. The whole deck lives inside the link, so nothing is uploaded or stored anywhere.</p>
+          <button class="btn" id="photos">Save slides as photos</button>
+          <div class="photostatus" id="photostatus"></div>
+          <div class="row2">
+            <button class="btn ghost" id="full">Open full screen ↗</button>
+            <button class="btn ghost" id="again">Make another</button>
+          </div>
           <p class="warn" id="quotewarn"></p>
+          <details class="other">
+            <summary>Other ways to share</summary>
+            <p><button class="linkbtn" id="download">Download the deck</button> as a single web page. To host it at its own address, put the file in a new folder and drag the folder onto <a href="https://app.netlify.com/drop" target="_blank" rel="noopener">app.netlify.com/drop</a> (free account), then make the project public under Project configuration ▸ General ▸ Visitor access.</p>
+          </details>
         </div>
       </div>
     </div>

@@ -106,7 +106,7 @@ const num=(n,dec=0)=>`<span data-count="${n}" data-dec="${dec}">0</span>`;
 const P=D.people, Q=P.filter(p=>p.qualifies);
 const award=t=>D.awards.find(a=>a.title===t);
 
-const STATIC=/static/.test(location.search);
+const STATIC=/static/.test(location.search)||window.__GCW_STATIC===true;
 if (STATIC) document.body.classList.add('static');
 const S=[];
 // 1 cover
@@ -246,7 +246,7 @@ S.push({bg:'aqua', html:`
 // 16 awards
 S.push({bg:'ink', html:`
   <div class="kick in" ${d(0)}>The ${D.year} awards</div>
-  <div class="awards in" ${d(1)}>${D.awards.map(a=>`<div class="aw"><div class="t"><span class="e">${a.emoji}</span>${esc(a.title)}</div><div class="w">${esc(a.who)}</div><div class="s">${esc(a.stat)}</div></div>`).join('')}</div>`});
+  <div class="awards in" ${d(1)}>${D.awards.map(a=>`<div class="aw"><div class="t"><span class="e">${esc(a.emoji)}</span>${esc(a.title)}</div><div class="w">${esc(a.who)}</div><div class="s">${esc(a.stat)}</div></div>`).join('')}</div>`});
 
 // 17 outro
 S.push({bg:'violet', html:`
@@ -282,7 +282,8 @@ function show(i){
   s.querySelectorAll('[data-h]').forEach(b=>{ b.style.height='0'; setTimeout(()=>b.style.height=b.dataset.h+'%',STATIC?0:350); });
   [...bars.children].forEach((b,k)=>{ b.className=k<cur?'done':k===cur?'on':''; });
   document.getElementById('count').textContent=`${cur+1} / ${S.length}`;
-  try { if (location.hash!=='#'+(cur+1)) history.replaceState(null,'','#'+(cur+1)); } catch (e) {}
+  // keep #N in sync, but never overwrite a share link's #data
+  if (/^#?\d*$/.test(location.hash)) { try { if (location.hash!=='#'+(cur+1)) history.replaceState(null,'','#'+(cur+1)); } catch (e) {} }
 }
 document.getElementById('deck').addEventListener('click',e=>{
   if (e.target.closest('a')) return;
@@ -292,6 +293,8 @@ document.getElementById('deck').addEventListener('click',e=>{
   const r=e.currentTarget.getBoundingClientRect();
   show(cur + (e.clientX-r.left < r.width*.3 ? -1 : 1));
 });
+// a different share link opened in this same tab: load that deck instead
+addEventListener('hashchange',()=>{ if (!/^#?\d*$/.test(location.hash)) location.reload(); });
 addEventListener('keydown',e=>{
   if (['ArrowRight',' ','Enter'].includes(e.key)){ e.preventDefault(); show(cur+1); }
   if (e.key==='ArrowLeft') show(cur-1);

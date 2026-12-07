@@ -312,6 +312,15 @@
       });
       if (!data) { status("#s3", "err", `No messages in this chat in ${st.year}.`); return; }
       const html = GCW.render(data, await template);
+      st.data = data;
+      st.html = html;
+      st.photos = null;
+      st.slug = data.chat.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + data.year;
+      st.link = new URL("v/", location.href).href + "#" + (await GCW.encodeShare(data));
+      $("#sharelink").textContent = "Copy share link";
+      $("#sharehint").textContent = "Paste it into your group chat. The whole deck lives inside the link, so nothing is uploaded or stored anywhere.";
+      $("#photostatus").innerHTML = "";
+      $("#photos").disabled = false;
       if (st.deckUrl) URL.revokeObjectURL(st.deckUrl);
       st.deckUrl = URL.createObjectURL(new Blob([html], { type: "text/html" }));
       $("#deck").src = st.deckUrl;
@@ -335,6 +344,118 @@
     build();
   });
   $("#full").addEventListener("click", () => st.deckUrl && window.open(st.deckUrl, "_blank"));
+
+  // ---- share link (prepared at build time so the copy happens right on the click)
+  $("#sharelink").addEventListener("click", async () => {
+    if (!st.link) return;
+    try {
+      await navigator.clipboard.writeText(st.link);
+      $("#sharelink").textContent = "Link copied ✓";
+      $("#sharehint").innerHTML = "Now paste it into your group chat. Anyone with the link can open the deck, so keep it in the chat.";
+    } catch (e) {
+      $("#sharehint").innerHTML = 'Copy this link: <input type="text" readonly id="linkbox" style="width:100%;margin-top:6px">';
+      const box = $("#linkbox");
+      box.value = st.link;
+      box.focus();
+      box.select();
+    }
+  });
+
+  // ---- slides as photos: render each slide in a hidden frame, then share or zip
+  let h2c = null;
+  async function slidesToPngs(html, progress) {
+    h2c = h2c || (await fetch("vendor/html2canvas.min.js").then((r) => r.text()));
+    const frame = document.createElement("iframe");
+    frame.setAttribute("aria-hidden", "true");
+    frame.style.cssText = "position:fixed;left:-10000px;top:0;width:450px;height:800px;border:0";
+    const url = URL.createObjectURL(new Blob([html.replace("<script>", "<script>window.__GCW_STATIC=true;</script><script>")], { type: "text/html" }));
+    document.body.appendChild(frame);
+    try {
+      await new Promise((res) => { frame.onload = res; frame.src = url; });
+      const win = frame.contentWindow, doc = frame.contentDocument;
+      const tag = doc.createElement("script");
+      tag.textContent = h2c;
+      doc.head.appendChild(tag);
+      const n = doc.querySelectorAll(".slide").length;
+      const out = [];
+      for (let i = 0; i < n; i++) {
+        progress(i, n);
+        win.show(i);
+        await new Promise((r) => setTimeout(r, 80));
+        const canvas = await win.html2canvas(doc.getElementById("deck"), { scale: 1080 / 450, backgroundColor: "#0d0d0d", logging: false });
+        out.push(await new Promise((r) => canvas.toBlob(r, "image/png")));
+      }
+      return out;
+    } finally {
+      frame.remove();
+      URL.revokeObjectURL(url);
+    }
+  }
+  $("#photos").addEventListener("click", async () => {
+    if (!st.html) return;
+    $("#photos").disabled = true;
+    try {
+      const blobs = await slidesToPngs(st.html, (i, n) => {
+        $("#photostatus").innerHTML = `<span class="spin"></span>Making photo ${i + 1} of ${n}…`;
+      });
+      st.photos = blobs.map((b, i) => new File([b], `${st.slug}-${String(i + 1).padStart(2, "0")}.png`, { type: "image/png" }));
+      const canShare = !!(navigator.canShare && navigator.canShare({ files: st.photos }));
+      $("#photostatus").innerHTML = `✓ ${st.photos.length} photos ready, story-sized (1080×1920).<br>` +
+        (canShare ? '<button class="btn primary" id="sharephotos">Share photos…</button>' : "") +
+        '<button class="btn" id="zipphotos">Download them</button>';
+    } catch (e) {
+      $("#photostatus").textContent = "Couldn't make the photos in this browser. Try Chrome, or open the deck full screen and take screenshots.";
+    } finally {
+      $("#photos").disabled = false;
+    }
+  });
+  $("#photostatus").addEventListener("click", async (e) => {
+    if (!st.photos) return;
+    if (e.target.id === "sharephotos") {
+      try { await navigator.share({ files: st.photos, title: st.data.chat + " Wrapped" }); }
+      catch (err) { if (err && err.name !== "AbortError") e.target.textContent = "Sharing didn't work, use Download"; }
+    } else if (e.target.id === "zipphotos") {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(await zip(st.photos));
+      a.download = st.slug + "-photos.zip";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    }
+  });
+
+  // Minimal "stored" (uncompressed) zip writer: PNGs are already compressed.
+  const CRC = new Uint32Array(256).map((_, n) => {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    return c >>> 0;
+  });
+  const crc32 = (b) => { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  async function zip(files) {
+    const parts = [], central = [];
+    let offset = 0;
+    for (const f of files) {
+      const data = new Uint8Array(await f.arrayBuffer());
+      const name = new TextEncoder().encode(f.name);
+      const crc = crc32(data);
+      const head = new DataView(new ArrayBuffer(30));
+      [[0, 0x04034b50, 4], [4, 20, 2], [6, 0, 2], [8, 0, 2], [10, 0, 2], [12, 0x21, 2], [14, crc, 4], [18, data.length, 4],
+        [22, data.length, 4], [26, name.length, 2], [28, 0, 2]].forEach(([at, v, n]) => (n === 4 ? head.setUint32(at, v, true) : head.setUint16(at, v, true)));
+      const dir = new DataView(new ArrayBuffer(46));
+      [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [8, 0, 2], [10, 0, 2], [12, 0, 2], [14, 0x21, 2], [16, crc, 4], [20, data.length, 4],
+        [24, data.length, 4], [28, name.length, 2], [30, 0, 2], [32, 0, 2], [34, 0, 2], [36, 0, 2], [38, 0, 4], [42, offset, 4]]
+        .forEach(([at, v, n]) => (n === 4 ? dir.setUint32(at, v, true) : dir.setUint16(at, v, true)));
+      parts.push(head, name, data);
+      central.push(dir, name);
+      offset += 30 + name.length + data.length;
+    }
+    const size = central.reduce((t, p) => t + p.byteLength, 0);
+    const end = new DataView(new ArrayBuffer(22));
+    [[0, 0x06054b50, 4], [8, files.length, 2], [10, files.length, 2], [12, size, 4], [16, offset, 4]]
+      .forEach(([at, v, n]) => (n === 4 ? end.setUint32(at, v, true) : end.setUint16(at, v, true)));
+    return new Blob([...parts, ...central, end], { type: "application/zip" });
+  }
   $("#download").addEventListener("click", () => {
     if (!st.deckUrl) return;
     const a = document.createElement("a");

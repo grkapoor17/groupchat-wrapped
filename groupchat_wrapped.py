@@ -12,6 +12,7 @@ can open, screenshot or share. Nothing is uploaded anywhere.
 https://github.com/grkapoor17/groupchat-wrapped  ·  MIT licence
 """
 import argparse
+import base64
 import datetime as dt
 import glob
 import json
@@ -25,6 +26,7 @@ import subprocess
 import sys
 import tempfile
 import textwrap
+import zlib
 from collections import Counter, defaultdict
 
 __version__ = "0.1.2"
@@ -32,6 +34,7 @@ __version__ = "0.1.2"
 APPLE_EPOCH = 978307200                      # 2001-01-01 in unix seconds
 ME = "__me__"
 GAP_HOURS = 4                                # silence that ends a conversation
+SITE = "https://grkapoor17.github.io/groupchat-wrapped/"
 MESSAGES_DIR = os.path.expanduser("~/Library/Messages")
 WORK_DIR = os.path.expanduser("~/Desktop/groupchat-wrapped")
 ADDRESSBOOK = os.path.expanduser("~/Library/Application Support/AddressBook")
@@ -592,6 +595,14 @@ def render(data):
             .replace("__OGTITLE__", f"{data['chat']} · {data['year']} Wrapped".replace('"', "&quot;")))
 
 
+def share_link(data):
+    """A link whose #fragment holds the whole deck (never sent to any server)."""
+    raw = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    z = zlib.compressobj(9, zlib.DEFLATED, -15)
+    packed = base64.urlsafe_b64encode(z.compress(raw) + z.flush()).decode().rstrip("=")
+    return f"{SITE}v/#v1.{packed}"
+
+
 def slugify(s):
     return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-") or "chat"
 
@@ -661,7 +672,7 @@ def main(argv=None):
             path = os.path.join(folder, "index.html")
             with open(path, "w", encoding="utf-8") as f:
                 f.write(render(data))
-            written.append((path, folder))
+            written.append((path, folder, share_link(data)))
             say(f"  {data['total']:,} messages · {data['reactions']:,} tapbacks")
             for a in data["awards"][:6]:
                 say(f"  {a['emoji']}  {a['title']}: {a['who']}")
@@ -673,16 +684,17 @@ def main(argv=None):
     if not written:
         return
     if not args.no_open and sys.platform == "darwin":
-        for path, _ in written:
+        for path, _, _ in written:
             subprocess.run(["open", path])
     say(textwrap.dedent(f"""
     Done! Tap or use ← → to flip through the deck.
 
-    To share it as a link your friends can open on their phones:
-      1. Go to https://app.netlify.com/drop (free account).
-      2. Drag the deck's folder onto the page, e.g. {written[0][1]}
-      3. New Netlify projects start private: Project configuration ▸ General ▸
-         Visitor access ▸ Make public. You can rename the link there too.
+    To share it, paste this link into your group chat. The whole deck lives
+    inside the link, so nothing is uploaded or stored anywhere:
+    """))
+    for _, _, link in written:
+        say(link + "\n")
+    say(textwrap.dedent(f"""\
     Heads up: the deck quotes real messages{" (hidden, you used --no-quotes)" if args.no_quotes else ""}.
     Anyone with the link can see it. Use --no-quotes to leave them out.
     """))
@@ -796,7 +808,7 @@ const num=(n,dec=0)=>`<span data-count="${n}" data-dec="${dec}">0</span>`;
 const P=D.people, Q=P.filter(p=>p.qualifies);
 const award=t=>D.awards.find(a=>a.title===t);
 
-const STATIC=/static/.test(location.search);
+const STATIC=/static/.test(location.search)||window.__GCW_STATIC===true;
 if (STATIC) document.body.classList.add('static');
 const S=[];
 // 1 cover
@@ -936,7 +948,7 @@ S.push({bg:'aqua', html:`
 // 16 awards
 S.push({bg:'ink', html:`
   <div class="kick in" ${d(0)}>The ${D.year} awards</div>
-  <div class="awards in" ${d(1)}>${D.awards.map(a=>`<div class="aw"><div class="t"><span class="e">${a.emoji}</span>${esc(a.title)}</div><div class="w">${esc(a.who)}</div><div class="s">${esc(a.stat)}</div></div>`).join('')}</div>`});
+  <div class="awards in" ${d(1)}>${D.awards.map(a=>`<div class="aw"><div class="t"><span class="e">${esc(a.emoji)}</span>${esc(a.title)}</div><div class="w">${esc(a.who)}</div><div class="s">${esc(a.stat)}</div></div>`).join('')}</div>`});
 
 // 17 outro
 S.push({bg:'violet', html:`
@@ -972,7 +984,8 @@ function show(i){
   s.querySelectorAll('[data-h]').forEach(b=>{ b.style.height='0'; setTimeout(()=>b.style.height=b.dataset.h+'%',STATIC?0:350); });
   [...bars.children].forEach((b,k)=>{ b.className=k<cur?'done':k===cur?'on':''; });
   document.getElementById('count').textContent=`${cur+1} / ${S.length}`;
-  try { if (location.hash!=='#'+(cur+1)) history.replaceState(null,'','#'+(cur+1)); } catch (e) {}
+  // keep #N in sync, but never overwrite a share link's #data
+  if (/^#?\d*$/.test(location.hash)) { try { if (location.hash!=='#'+(cur+1)) history.replaceState(null,'','#'+(cur+1)); } catch (e) {} }
 }
 document.getElementById('deck').addEventListener('click',e=>{
   if (e.target.closest('a')) return;
@@ -982,6 +995,8 @@ document.getElementById('deck').addEventListener('click',e=>{
   const r=e.currentTarget.getBoundingClientRect();
   show(cur + (e.clientX-r.left < r.width*.3 ? -1 : 1));
 });
+// a different share link opened in this same tab: load that deck instead
+addEventListener('hashchange',()=>{ if (!/^#?\d*$/.test(location.hash)) location.reload(); });
 addEventListener('keydown',e=>{
   if (['ArrowRight',' ','Enter'].includes(e.key)){ e.preventDefault(); show(cur+1); }
   if (e.key==='ArrowLeft') show(cur-1);

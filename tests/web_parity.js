@@ -58,9 +58,11 @@ with contextlib.redirect_stdout(io.StringIO()):
     con, tmp = g.open_db(${JSON.stringify(dbDir)})
     names = g.load_names(args)
 chat = [c for c in g.list_chats(con, names, ${year}) if c["name"] == ${JSON.stringify(chatName)}][0]
-print(json.dumps(g.wrapped(con, chat, names, ${year}), ensure_ascii=False))
+d = g.wrapped(con, chat, names, ${year})
+print(json.dumps({"data": d, "link": g.share_link(d)}, ensure_ascii=False))
 `;
-  const pyData = JSON.parse(execFileSync("python3", ["-c", py], { maxBuffer: 1 << 26 }).toString());
+  const pyOut = JSON.parse(execFileSync("python3", ["-c", py], { maxBuffer: 1 << 26 }).toString());
+  const pyData = pyOut.data;
 
   // JavaScript side
   const SQL = await initSqlJs({ locateFile: (f) => path.join(ROOT, "docs/vendor", f) });
@@ -101,6 +103,14 @@ print(json.dumps(g.contacts_from_addressbook()))`]).toString());
     console.log(`contacts py=${Object.keys(pyNames).length} js=${Object.keys(jsNames).length} → ${same ? "MATCH" : "MISMATCH"}`);
     if (!same || jsNames["5550100001"] !== "Alex Rivera") process.exit(1);
   }
+
+  // Share links made by the CLI must open in the website's viewer unchanged.
+  const fromLink = await core.decodeShare(pyOut.link.split("#")[1]);
+  const linkDiff = diff(round(core.sanitizeDeck(pyData)), round(fromLink));
+  console.log(`share link: ${pyOut.link.length} chars → ${linkDiff.length ? "MISMATCH " + linkDiff.slice(0, 5) : "decodes to the same deck"}`);
+  if (linkDiff.length) process.exit(1);
+  const jsLink = await core.encodeShare(jsData);
+  if (diff(round(core.sanitizeDeck(jsData)), round(await core.decodeShare(jsLink))).length) { console.log("JS link round trip MISMATCH"); process.exit(1); }
 
   const d = diff(round(pyData), round(jsData));
   console.log(`messages py=${pyData.total} js=${jsData.total} · tapbacks py=${pyData.reactions} js=${jsData.reactions}`);

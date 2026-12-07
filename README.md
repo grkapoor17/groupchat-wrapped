@@ -67,13 +67,11 @@ For names, the tool asks the Contacts app, and macOS shows a one-time "allow acc
 
 ## Sharing it with the group
 
-The deck is a single `index.html` in `~/Desktop/groupchat-wrapped/<chat>-<year>/`. To get a link that opens on phones:
+- **Copy share link** (website) or the link the command line prints. Paste it into the group chat and friends tap through the deck on their phones. The whole deck is packed into the part of the link after the `#`, which browsers never send to a server, so nothing is uploaded or stored anywhere. Anyone with the link can open it, so keep it in the chat.
+- **Save slides as photos** (website): every slide as a story-sized 1080×1920 image, sent straight to Messages, AirDrop or Photos from the Mac share sheet, or downloaded as a zip.
+- **Your own web page:** the deck is also a single `index.html`, which you can host anywhere, e.g. by dragging its folder onto [app.netlify.com/drop](https://app.netlify.com/drop).
 
-1. Go to [app.netlify.com/drop](https://app.netlify.com/drop) (free account) and drag that folder onto the page.
-2. New Netlify projects start private. Make the project public under **Project configuration → General → Visitor access**, and rename it there if you like.
-3. Text the link to the group chat. The deck has a no-index tag, so search engines won't list it.
-
-Texting the `.html` file itself usually doesn't work, because iPhones preview it without running the deck. Screenshots of each slide work great too.
+Texting the `.html` file itself usually doesn't work, because iPhones preview it without running the deck.
 
 ## Options
 

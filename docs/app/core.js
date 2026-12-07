@@ -521,6 +521,101 @@ they're theyre i'd you'll youll you'd youd we've weve they've theyve would've co
     };
   }
 
+  // ---------------------------------------------------------------- share links
+  // The whole deck lives after the "#" of the link, which browsers never send to
+  // a server: JSON → deflate-raw → base64url, prefixed with a format version.
+  const SHARE_PREFIX = "v1.";
+  const MAX_LINK = 200000, MAX_JSON = 2000000;
+  function b64url(bytes) {
+    let s = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function unb64url(str) {
+    const b = atob(str.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - (str.length % 4)) % 4));
+    const out = new Uint8Array(b.length);
+    for (let i = 0; i < b.length; i++) out[i] = b.charCodeAt(i);
+    return out;
+  }
+  async function pipe(bytes, transform, limit) {
+    const reader = new Blob([bytes]).stream().pipeThrough(transform).getReader();
+    const parts = [];
+    let n = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      n += value.length;
+      if (limit && n > limit) { reader.cancel(); throw new Error("BAD_LINK"); }
+      parts.push(value);
+    }
+    const out = new Uint8Array(n);
+    let at = 0;
+    for (const p of parts) { out.set(p, at); at += p.length; }
+    return out;
+  }
+  async function encodeShare(data) {
+    const json = new TextEncoder().encode(JSON.stringify(data));
+    return SHARE_PREFIX + b64url(await pipe(json, new CompressionStream("deflate-raw")));
+  }
+  async function decodeShare(token) {
+    if (typeof token !== "string" || !token.startsWith(SHARE_PREFIX) || token.length > MAX_LINK) throw new Error("BAD_LINK");
+    let json;
+    try {
+      const bytes = await pipe(unb64url(token.slice(SHARE_PREFIX.length)), new DecompressionStream("deflate-raw"), MAX_JSON);
+      json = JSON.parse(new TextDecoder().decode(bytes));
+    } catch (e) {
+      throw new Error("BAD_LINK");
+    }
+    return sanitizeDeck(json);
+  }
+
+  /** Rebuild deck data from untrusted input (a shared link) with every field type-checked. */
+  function sanitizeDeck(d) {
+    if (!d || typeof d !== "object") throw new Error("BAD_LINK");
+    const num = (v, lo = -1e15, hi = 1e15) => {
+      const x = typeof v === "number" ? v : Number(v);
+      return Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : 0;
+    };
+    const int = (v, lo, hi) => Math.round(num(v, lo, hi));
+    const str = (v, max = 600) => (v == null ? "" : String(v).slice(0, max));
+    const optStr = (v, max) => (v == null ? null : str(v, max));
+    const optNum = (v) => (v == null ? null : num(v));
+    const arr = (v, max) => (Array.isArray(v) ? v.slice(0, max) : []);
+    const pairs = (v, max) => arr(v, max).map((p) => [str(Array.isArray(p) ? p[0] : "", 40), num(Array.isArray(p) ? p[1] : 0, 0)]);
+    const months = arr(d.months, 12).map((v) => num(v, 0));
+    return {
+      chat: str(d.chat, 120), year: int(d.year, 1990, 2200), total: num(d.total, 0), prev_total: num(d.prev_total, 0),
+      per_day: num(d.per_day, 0), days_elapsed: num(d.days_elapsed, 1, 366), through: str(d.through, 20),
+      partial: !!d.partial,
+      big_day: { date: str(d.big_day && d.big_day.date, 40), n: num(d.big_day && d.big_day.n, 0) },
+      active_days: num(d.active_days, 0, 366), streak: num(d.streak, 0, 366), streak_range: str(d.streak_range, 40),
+      months: months.length ? months : [0],
+      heat: Array.from({ length: 7 }, (_, i) => Array.from({ length: 24 }, (_, h) =>
+        num(Array.isArray(d.heat) && Array.isArray(d.heat[i]) ? d.heat[i][h] : 0, 0))),
+      peak: { dow: int(d.peak && d.peak.dow, 0, 6), hour: int(d.peak && d.peak.hour, 0, 23) },
+      dow_tot: Array.from({ length: 7 }, (_, i) => num(Array.isArray(d.dow_tot) ? d.dow_tot[i] : 0, 0)),
+      conversations: num(d.conversations, 0), reactions: num(d.reactions, 0),
+      people: arr(d.people, 300).map((p) => ({
+        label: str(p && p.label, 80), me: !!(p && p.me), msgs: num(p && p.msgs, 0), share: num(p && p.share, 0, 1),
+        rank: int(p && p.rank, 1, 10000), prev_rank: p && p.prev_rank != null ? int(p.prev_rank, 1, 10000) : null,
+        starts: num(p && p.starts, 0), reply: optNum(p && p.reply), reply_txt: optStr(p && p.reply_txt, 20),
+        night: num(p && p.night, 0, 1), early: num(p && p.early, 0, 1), given: num(p && p.given, 0),
+        received: num(p && p.received, 0), rpm: num(p && p.rpm, 0), lpm: num(p && p.lpm, 0), gpm: num(p && p.gpm, 0),
+        emoji: optStr(p && p.emoji, 40), emoji_n: num(p && p.emoji_n, 0), word: optStr(p && p.word, 40),
+        word_n: num(p && p.word_n, 0), qualifies: !!(p && p.qualifies),
+      })).filter((p) => p.label),
+      awards: arr(d.awards, 20).map((a) => ({ emoji: str(a && a.emoji, 20), title: str(a && a.title, 60), who: str(a && a.who, 80), stat: str(a && a.stat, 120) })),
+      fan: d.fan && typeof d.fan === "object"
+        ? { frm: str(d.fan.frm, 80), to: str(d.fan.to, 80), n: num(d.fan.n, 0), share: num(d.fan.share, 0, 1) } : null,
+      top_emoji: pairs(d.top_emoji, 8),
+      top: arr(d.top, 3).map((t) => ({
+        who: str(t && t.who, 80), n: num(t && t.n, 0), replies: num(t && t.replies, 0), date: str(t && t.date, 20),
+        text: optStr(t && t.text, 600), chips: pairs(t && t.chips, 12),
+      })),
+      tied: num(d.tied, 0), gap_hours: num(d.gap_hours, 1, 48),
+    };
+  }
+
   function render(data, template) {
     const payload = JSON.stringify(data).replace(/<\//g, "<\\/");
     return template.replace("/*__DATA__*/{}", () => payload)
@@ -528,7 +623,7 @@ they're theyre i'd you'll youll you'd youd we've weve they've theyve would've co
   }
 
   const api = { ME, openDatabase, applyWal, normHandle, parseVcf, contactsFromAddressBook, labelFor, decodeAttributed,
-                listChats, participants, wrapped, render };
+                listChats, participants, wrapped, render, encodeShare, decodeShare, sanitizeDeck };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.GCW = api;
 })(typeof self !== "undefined" ? self : this);
