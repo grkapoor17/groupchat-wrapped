@@ -76,6 +76,11 @@ class SmokeTest(unittest.TestCase):
         blob = make_demo_db.attributed("hello there 👋")
         self.assertEqual(gw.decode_attributed(blob), "hello there 👋")
 
+    def test_web_template_in_sync(self):
+        path = os.path.join(os.path.dirname(HERE), "docs", "app", "deck-template.html")
+        with open(path, encoding="utf-8") as f:
+            self.assertEqual(f.read(), gw.TEMPLATE, "run scripts/sync_web_template.py")
+
     def test_handles(self):
         self.assertEqual(gw.norm_handle("+1 (555) 010-0001"), "5550100001")
         self.assertEqual(gw.norm_handle("Someone@Example.com"), "someone@example.com")

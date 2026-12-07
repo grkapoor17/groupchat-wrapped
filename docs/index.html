@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Group Chat Wrapped · your iMessage group chat's year in review</title>
+<meta name="description" content="A year-in-review story for your iMessage group chats: who carried the chat, the driest texter, message of the year and a full awards ceremony. Made in your browser. Your messages never leave your computer.">
+<meta property="og:title" content="Group Chat Wrapped 🎁">
+<meta property="og:description" content="Your iMessage group chat's year in review. Made in your browser. Your messages never leave your computer.">
+<meta property="og:image" content="https://grkapoor17.github.io/groupchat-wrapped/twitter.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎁</text></svg>">
+<style>
+:root{--bg:#0d0d0d;--card:#171716;--card2:#1f1f1d;--ink:#f0efec;--ink2:#c3c2b7;--muted:#898781;--ring:rgba(255,255,255,.10);
+  --violet:#6250d6;--blue:#3987e5;--pink:#d55181;--ok:#0ca30c;--warn:#fab219;--bad:#e66767}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:880px;margin:0 auto;padding:0 22px}
+.hero{padding:64px 0 24px;background:radial-gradient(90% 60% at 80% 0%,rgba(98,80,214,.35),transparent 60%),radial-gradient(70% 50% at 0% 10%,rgba(213,81,129,.22),transparent 60%)}
+.badge{display:inline-flex;gap:8px;align-items:center;border:1px solid var(--ring);background:rgba(255,255,255,.05);border-radius:99px;padding:5px 12px;font-size:13px;color:var(--ink2)}
+h1{font-size:clamp(40px,7vw,68px);line-height:1;letter-spacing:-.035em;margin:18px 0 16px;font-weight:850}
+.grad{background:linear-gradient(90deg,#9085e9,#e87ba4 60%,#eda100);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{font-size:19px;color:var(--ink2);max-width:640px;margin:0 0 26px}
+.cta{display:flex;gap:10px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:inherit;font-weight:650;border-radius:12px;padding:11px 18px;border:1px solid var(--ring);background:var(--card2);color:var(--ink);cursor:pointer;text-decoration:none}
+.btn:hover{background:#2a2a27}
+.btn.primary{background:#fff;color:#0b0b0b;border-color:#fff}
+.btn.primary:hover{background:#e9e8e4}
+.btn:disabled{opacity:.5;cursor:default}
+.fine{color:var(--muted);font-size:13px;margin:12px 0 0}
+.preview{display:block;width:100%;height:auto;margin:40px 0 0;border-radius:16px}
+main{padding:8px 0 40px}
+.step{background:var(--card);border:1px solid var(--ring);border-radius:18px;padding:24px 24px 26px;margin:18px 0;position:relative}
+.step.locked{opacity:.45;pointer-events:none}
+.step.locked .body{display:none}
+.step-h{display:flex;align-items:center;gap:12px}
+.num{width:30px;height:30px;border-radius:50%;background:#fff;color:#0b0b0b;display:grid;place-items:center;font-weight:800;font-size:15px;flex:none}
+.step.done .num{background:var(--ok);color:#fff}
+h2{font-size:21px;margin:0;letter-spacing:-.01em}
+.sub{color:var(--ink2);margin:6px 0 0}
+.body{margin-top:16px}
+ol.howto{margin:0 0 16px;padding-left:22px;color:var(--ink2)}
+ol.howto li{margin:6px 0}
+ol.howto b{color:var(--ink)}
+kbd{font:inherit;font-size:13px;background:var(--card2);border:1px solid var(--ring);border-bottom-width:2px;border-radius:6px;padding:1px 6px;color:var(--ink)}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;background:var(--card2);border:1px solid var(--ring);border-radius:6px;padding:1px 6px;color:var(--ink)}
+.copy{font:inherit;font-size:12px;border:1px solid var(--ring);background:transparent;color:var(--ink2);border-radius:6px;padding:1px 8px;cursor:pointer;margin-left:4px}
+.drop{display:block;border:2px dashed rgba(255,255,255,.22);border-radius:16px;padding:34px 20px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s}
+.drop:hover,.drop.over{border-color:#9085e9;background:rgba(98,80,214,.10)}
+.drop .big{font-size:20px;font-weight:700}
+.drop .small{color:var(--muted);font-size:14px;margin-top:4px}
+.drop.compact{padding:18px}
+.status{margin-top:12px;font-size:15px;min-height:1px}
+.status.ok{color:#7fd67f}.status.err{color:#ff9a9a}.status.work{color:var(--ink2)}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.25);border-top-color:#fff;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-right:8px}
+@keyframes sp{to{transform:rotate(360deg)}}
+details.help{margin-top:14px;color:var(--ink2);font-size:14px}
+details.help summary{cursor:pointer;color:var(--ink2)}
+details.help[open] summary{margin-bottom:8px}
+details.help p{margin:6px 0}
+.row{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:12px;color:var(--ink2)}
+select,input[type=text]{font:inherit;background:var(--card2);color:var(--ink);border:1px solid var(--ring);border-radius:10px;padding:8px 10px}
+input[type=text]:focus,select:focus{outline:2px solid #9085e9;outline-offset:0;border-color:transparent}
+.chatlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;max-height:420px;overflow:auto;padding:2px}
+.chat{display:flex;justify-content:space-between;gap:10px;align-items:center;text-align:left;font:inherit;background:var(--card2);border:1px solid var(--ring);color:var(--ink);border-radius:12px;padding:11px 14px;cursor:pointer}
+.chat:hover{border-color:rgba(255,255,255,.3)}
+.chat.sel{border-color:#9085e9;background:rgba(98,80,214,.18)}
+.chat .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat .n{color:var(--muted);font-size:13px;white-space:nowrap}
+.people{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:8px;margin-bottom:14px}
+.person{display:grid;grid-template-columns:minmax(0,1fr) 170px;gap:10px;align-items:center;background:var(--card2);border:1px solid var(--ring);border-radius:12px;padding:8px 10px 8px 14px}
+.person .h{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.person .c{color:var(--muted);font-size:12px}
+.person input{width:100%}
+.check{display:flex;gap:8px;align-items:center;color:var(--ink2);margin:6px 0 18px;font-size:15px}
+.result{display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:start}
+.phone{width:380px;height:676px;border-radius:26px;overflow:hidden;background:#000;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.phone iframe{width:100%;height:100%;border:0;display:block}
+.side .btn{width:100%;margin-bottom:8px}
+.side h3{font-size:16px;margin:18px 0 6px}
+.side ol{padding-left:20px;color:var(--ink2);font-size:14px;margin:0}
+.side li{margin:6px 0}
+.side .warn{color:var(--muted);font-size:13px;margin-top:10px}
+@media (max-width:760px){.result{grid-template-columns:1fr}.phone{width:100%;max-width:380px;margin:0 auto}.people{grid-template-columns:1fr}}
+.how{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:40px 0 10px}
+.how div{background:var(--card);border:1px solid var(--ring);border-radius:16px;padding:16px 18px;color:var(--ink2);font-size:14px}
+.how b{display:block;color:var(--ink);font-size:15px;margin-bottom:4px}
+@media (max-width:760px){.how{grid-template-columns:1fr}}
+.mobile-note{display:none;background:rgba(250,178,25,.12);border:1px solid rgba(250,178,25,.35);color:#f5d27a;border-radius:12px;padding:12px 14px;font-size:14px;margin:18px 0 0}
+@media (max-width:760px), (pointer:coarse){.mobile-note{display:block}}
+footer{color:var(--muted);font-size:13px;padding:30px 0 50px;border-top:1px solid var(--ring)}
+footer p{margin:6px 0}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <span class="badge">🔒 Runs in your browser · your messages never leave your computer</span>
+    <h1>Your group chat,<br><span class="grad">wrapped.</span></h1>
+    <p class="lede">Who carried the chat, who starts every conversation, the driest texter, the message of the year and a full awards ceremony. A tap-through story for any iMessage group chat.</p>
+    <div class="cta">
+      <a class="btn primary" href="#start">Make yours</a>
+      <a class="btn" href="demo/">See an example →</a>
+    </div>
+    <p class="fine">You'll need a Mac with Messages and a computer browser (Chrome, Safari, Firefox or Edge).</p>
+    <div class="mobile-note">📱 On a phone? Open this page on your Mac: that's where your Messages history lives. You can still <a href="demo/">tap through an example</a>.</div>
+    <img class="preview" src="preview.png" alt="Example slides: the cover, total messages, the leaderboard, a roast of the driest texter, the message of the year and the awards" width="2316" height="696">
+  </div>
+</header>
+
+<main class="wrap" id="start">
+  <section class="step" id="step1">
+    <div class="step-h"><div class="num">1</div><h2>Bring your messages</h2></div>
+    <div class="body">
+      <ol class="howto">
+        <li><b>Quit Messages</b> so your latest texts are included.</li>
+        <li>In <b>Finder</b>, press <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>G</kbd>, paste <code>~/Library/Messages</code><button class="copy" data-copy="~/Library/Messages">Copy</button> and press Return.</li>
+        <li>Drag <b>chat.db</b> onto the box below. If there's a <b>chat.db-wal</b> file, drag it in too: it holds your newest texts.</li>
+      </ol>
+      <label class="drop" id="drop">
+        <input type="file" id="dbfile" multiple hidden>
+        <div class="big">Drop chat.db here</div>
+        <div class="small">or click to choose it · it stays on your computer</div>
+      </label>
+      <div class="status" id="s1"></div>
+      <details class="help">
+        <summary>Trouble with this step?</summary>
+        <p><b>"Couldn't read the file":</b> macOS protects the Messages folder. Select chat.db in Finder, copy it (⌘C), click your Desktop, paste (⌘V), and drag the copy here instead.</p>
+        <p><b>Using the file picker:</b> press ⇧⌘G inside the dialog and paste <code>~/Library/Messages</code> there too.</p>
+        <p><b>Big file:</b> chat.db is often 0.2–2 GB. Reading it takes a few seconds, all on your computer.</p>
+      </details>
+      <p class="fine">No Mac handy? <button class="copy" id="sample" style="font-size:13px">Try it with a made-up chat</button></p>
+    </div>
+  </section>
+
+  <section class="step locked" id="step2">
+    <div class="step-h"><div class="num">2</div><h2>Pick a group chat</h2></div>
+    <div class="body">
+      <div class="row"><label>Year <select id="year"></select></label><span id="chatcount"></span></div>
+      <div class="chatlist" id="chats"></div>
+      <details class="help" id="vcfbox">
+        <summary>Show names instead of phone numbers (optional)</summary>
+        <p>Your browser can't open Contacts directly, so export them: in <b>Contacts</b>, press ⌘A, then <b>File ▸ Export ▸ Export vCard…</b>, and drop the file here. Or just type names in the next step.</p>
+        <label class="drop compact" id="vcfdrop"><input type="file" id="vcffile" accept=".vcf,text/vcard,text/x-vcard" hidden><div class="big" style="font-size:16px">Drop your Contacts export (.vcf)</div></label>
+        <div class="status" id="svcf"></div>
+      </details>
+    </div>
+  </section>
+
+  <section class="step locked" id="step3">
+    <div class="step-h"><div class="num">3</div><h2>Who's who</h2></div>
+    <div class="body">
+      <p class="sub" style="margin:0 0 14px">Fill in anyone showing as a number. Names stay in this tab. People with the same name are counted as one person, which helps when someone texts from both a phone number and an email.</p>
+      <div class="people" id="people"></div>
+      <label class="check"><input type="checkbox" id="noquotes"> Hide the text of actual messages (a good idea if you'll share it widely)</label>
+      <button class="btn primary" id="build">Make our Wrapped 🎁</button>
+      <div class="status" id="s3"></div>
+    </div>
+  </section>
+
+  <section class="step locked" id="step4">
+    <div class="step-h"><div class="num">4</div><h2>Your Wrapped</h2></div>
+    <div class="body">
+      <div class="result">
+        <div class="phone"><iframe id="deck" title="Your Wrapped deck"></iframe></div>
+        <div class="side">
+          <button class="btn primary" id="full">Open full screen ↗</button>
+          <button class="btn" id="download">Download deck</button>
+          <button class="btn" id="again">Make another</button>
+          <h3>Share it with the group</h3>
+          <ol>
+            <li><b>Easiest:</b> open it full screen, screenshot the slides and send them to the chat.</li>
+            <li><b>As a link:</b> download the deck, put it in a new folder, and drag that folder onto <a href="https://app.netlify.com/drop" target="_blank" rel="noopener">app.netlify.com/drop</a> (free account). New Netlify links start private: switch it to public under Project configuration ▸ General ▸ Visitor access. Then text the link.</li>
+          </ol>
+          <p class="warn" id="quotewarn">Heads up: the deck quotes real messages. Anyone with a link can see them.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="how">
+    <div><b>🔒 Private by design</b>Your chat.db is read by code running in this tab. Nothing is uploaded. Once the page has loaded, it even works with Wi-Fi off.</div>
+    <div><b>🧾 Open source</b>All the code is on <a href="https://github.com/grkapoor17/groupchat-wrapped" target="_blank" rel="noopener">GitHub</a>, including a command-line version for the technically inclined.</div>
+    <div><b>🍎 Mac + iMessage</b>Your Messages history lives on your Mac. Group chats need at least a few hundred messages for the awards to kick in.</div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Group Chat Wrapped by <a href="https://github.com/grkapoor17" target="_blank" rel="noopener">@grkapoor17</a> · <a href="https://github.com/grkapoor17/groupchat-wrapped" target="_blank" rel="noopener">Source on GitHub</a> · MIT licence</p>
+    <p>Not affiliated with Apple or Spotify. Uses <a href="https://github.com/sql-js/sql.js" target="_blank" rel="noopener">sql.js</a> to read the database in your browser.</p>
+  </div>
+</footer>
+
+<script src="app/core.js"></script>
+<script src="app/ui.js"></script>
+</body>
+</html>

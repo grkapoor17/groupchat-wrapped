@@ -1,0 +1,90 @@
+#!/usr/bin/env node
+/* Checks the website's JavaScript engine (docs/app/core.js) produces the same
+ * deck data as the Python tool on the same chat.db.
+ *
+ *   node tests/web_parity.js                       # fake demo database
+ *   node tests/web_parity.js DB_DIR "Chat" [names.json] [contacts.vcf]
+ *
+ * Prints only which fields match, never message content. */
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+const { execFileSync } = require("child_process");
+
+const ROOT = path.join(__dirname, "..");
+const core = require(path.join(ROOT, "docs/app/core.js"));
+const initSqlJs = require(path.join(ROOT, "docs/vendor/sql-wasm.js"));
+
+function findFile(dir, real) {
+  for (const c of [real, real + " copy", real.replace("chat.db", "chat copy.db")]) {
+    const p = path.join(dir, c);
+    if (fs.existsSync(p)) return p;
+  }
+  return null;
+}
+
+function round(x) {
+  if (Array.isArray(x)) return x.map(round);
+  if (x && typeof x === "object") return Object.fromEntries(Object.entries(x).map(([k, v]) => [k, round(v)]));
+  return typeof x === "number" ? Math.round(x * 1e6) / 1e6 : x;
+}
+
+function diff(a, b, p = "", out = []) {
+  if (JSON.stringify(a) === JSON.stringify(b)) return out;
+  if (a && b && typeof a === "object" && typeof b === "object" && Array.isArray(a) === Array.isArray(b)) {
+    const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+    for (const k of keys) diff(a[k], b[k], p ? `${p}.${k}` : k, out);
+  } else out.push(p);
+  return out;
+}
+
+(async () => {
+  let [dbDir, chatName, namesFile, vcf] = process.argv.slice(2);
+  if (!dbDir) {
+    dbDir = fs.mkdtempSync(path.join(os.tmpdir(), "gcw-parity-"));
+    execFileSync("python3", [path.join(ROOT, "tests/make_demo_db.py"), dbDir]);
+    chatName = "Beach House Crew";
+    namesFile = path.join(dbDir, "names.json");
+  }
+  const year = new Date().getFullYear();
+
+  // Python side
+  const py = `
+import json, sys, types, io, contextlib
+sys.path.insert(0, ${JSON.stringify(ROOT)})
+import groupchat_wrapped as g
+args = types.SimpleNamespace(contacts="none", vcf=${JSON.stringify(vcf ? [vcf] : [])}, names=${JSON.stringify(namesFile || null)}, me=None)
+with contextlib.redirect_stdout(io.StringIO()):
+    con, tmp = g.open_db(${JSON.stringify(dbDir)})
+    names = g.load_names(args)
+chat = [c for c in g.list_chats(con, names, ${year}) if c["name"] == ${JSON.stringify(chatName)}][0]
+print(json.dumps(g.wrapped(con, chat, names, ${year}), ensure_ascii=False))
+`;
+  const pyData = JSON.parse(execFileSync("python3", ["-c", py], { maxBuffer: 1 << 26 }).toString());
+
+  // JavaScript side
+  const SQL = await initSqlJs({ locateFile: (f) => path.join(ROOT, "docs/vendor", f) });
+  const dbBuf = fs.readFileSync(findFile(dbDir, "chat.db"));
+  const walPath = findFile(dbDir, "chat.db-wal");
+  const db = core.openDatabase(SQL, new Uint8Array(dbBuf), walPath ? new Uint8Array(fs.readFileSync(walPath)) : null);
+  let names = {};
+  if (vcf) names = core.parseVcf(fs.readFileSync(vcf, "utf8"));
+  if (namesFile) {
+    const cfg = JSON.parse(fs.readFileSync(namesFile, "utf8"));
+    const handles = cfg.handles || cfg;
+    for (const [h, n] of Object.entries(handles)) if (!["me", "rename"].includes(h)) names[core.normHandle(h)] = n;
+    const ren = cfg.rename || {};
+    for (const k of Object.keys(names)) if (ren[names[k]]) names[k] = ren[names[k]];
+    if (cfg.me) names[core.ME] = cfg.me;
+  }
+  const chat = core.listChats(db, names, year).find((c) => c.name === chatName);
+  const jsData = core.wrapped(db, chat, names, year);
+
+  const d = diff(round(pyData), round(jsData));
+  console.log(`messages py=${pyData.total} js=${jsData.total} · tapbacks py=${pyData.reactions} js=${jsData.reactions}`);
+  if (d.length) {
+    console.log(`MISMATCH in ${d.length} field(s): ${d.slice(0, 15).join(", ")}`);
+    process.exit(1);
+  }
+  console.log("MATCH: every field of the deck data is identical");
+})().catch((e) => { console.error(e); process.exit(1); });

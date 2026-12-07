@@ -8,9 +8,15 @@ It runs entirely on your Mac. Nothing is uploaded anywhere.
 
 **[See a live demo →](https://grkapoor17.github.io/groupchat-wrapped/demo/)** (made-up people, made-up chat)
 
-## Quick start
+## Make yours: no install, no Terminal
 
-You need a Mac with Messages. Pick one:
+**👉 [grkapoor17.github.io/groupchat-wrapped](https://grkapoor17.github.io/groupchat-wrapped/)**
+
+Drop your Messages file onto the page, pick a group chat, and type in names. Your deck is ready in seconds. It all runs inside your browser tab: the file is never uploaded, and the page works with Wi-Fi off once it's loaded. You need a Mac with Messages and a computer browser.
+
+## Command-line version
+
+For the technically inclined, the same deck from Terminal. Pick one:
 
 ```sh
 # uv (https://docs.astral.sh/uv/)
@@ -109,6 +115,9 @@ Any phone numbers and emails that end up with the same name count as one person.
 **How are things defined?** A conversation starts with the first message after 4+ hours of silence. Reply speed is the average time someone takes to answer someone else within a conversation. Tapbacks are counted net of un-reacts, ignoring reactions to your own message.
 
 ## Development
+
+The website (`docs/`) runs `docs/app/core.js`, a JavaScript port of the Python engine, on [sql.js](https://github.com/sql-js/sql.js) in a Web Worker. `node tests/web_parity.js` checks both produce identical deck data. After editing the deck template in `groupchat_wrapped.py`, run `python3 scripts/sync_web_template.py`.
+
 
 ```sh
 python3 -m unittest discover -s tests -v       # runs on a fake chat.db

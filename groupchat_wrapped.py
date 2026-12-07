@@ -27,7 +27,7 @@ import tempfile
 import textwrap
 from collections import Counter, defaultdict
 
-__version__ = "0.1.1"
+__version__ = "0.1.2"
 
 APPLE_EPOCH = 978307200                      # 2001-01-01 in unix seconds
 ME = "__me__"
@@ -947,7 +947,7 @@ S.push({bg:'violet', html:`
     <div><b>${fmt(D.conversations)}</b><span>conversations</span></div></div>
   <div class="p in" ${d(4)} style="margin-top:8px">See you in ${D.year+1}. 👋</div>
   <button class="btn in" ${d(5)} id="replay">↺ Watch again</button>
-  <a class="small in credit" ${d(6)} href="https://github.com/grkapoor17/groupchat-wrapped" target="_blank" rel="noopener">made with groupchat-wrapped ↗</a>`});
+  <a class="small in credit" ${d(6)} href="https://grkapoor17.github.io/groupchat-wrapped/" target="_blank" rel="noopener">make your own: Group Chat Wrapped ↗</a>`});
 
 // ---- deck mechanics
 const slides=document.getElementById('slides'), bars=document.getElementById('bars');
@@ -970,7 +970,7 @@ function show(i){
   s.querySelectorAll('[data-h]').forEach(b=>{ b.style.height='0'; setTimeout(()=>b.style.height=b.dataset.h+'%',STATIC?0:350); });
   [...bars.children].forEach((b,k)=>{ b.className=k<cur?'done':k===cur?'on':''; });
   document.getElementById('count').textContent=`${cur+1} / ${S.length}`;
-  if (location.hash!=='#'+(cur+1)) history.replaceState(null,'','#'+(cur+1));
+  try { if (location.hash!=='#'+(cur+1)) history.replaceState(null,'','#'+(cur+1)); } catch (e) {}
 }
 document.getElementById('deck').addEventListener('click',e=>{
   if (e.target.closest('a')) return;
