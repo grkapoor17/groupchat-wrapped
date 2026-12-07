@@ -1,0 +1,19 @@
+# Never commit anyone's messages or contacts
+*.db
+*.db-wal
+*.db-shm
+*copy.db*
+*.db copy
+*.vcf
+names.json
+demo-data/
+out/
+
+# Python / build
+__pycache__/
+*.pyc
+dist/
+build/
+*.egg-info/
+.venv/
+.DS_Store

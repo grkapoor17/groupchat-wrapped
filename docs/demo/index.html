@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex,nofollow">
+<meta property="og:title" content="Beach House Crew · 2026 Wrapped">
+<meta property="og:description" content="Tap through the year in the group chat">
+<title>Year in the chat</title>
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:#0d0d0d;color:#fff;font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;display:grid;place-items:center;overflow:hidden;-webkit-font-smoothing:antialiased}
+.deck{position:relative;height:min(94vh,840px);aspect-ratio:9/16;max-width:100vw;border-radius:28px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.6);user-select:none;cursor:pointer}
+@media (max-width:520px){.deck{height:100vh;height:100dvh;border-radius:0;aspect-ratio:auto;width:100vw}}
+.bars{position:absolute;top:14px;left:14px;right:14px;display:flex;gap:4px;z-index:5}
+.bars i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.28);transition:background .3s}
+.bars i.on{background:#fff}
+.bars i.done{background:rgba(255,255,255,.7)}
+.top{position:absolute;top:26px;left:18px;right:18px;display:flex;justify-content:space-between;font-size:12px;opacity:.75;z-index:5;letter-spacing:.02em}
+.slide{position:absolute;inset:0;padding:68px 24px 36px;display:none;flex-direction:column;justify-content:center;gap:14px;overflow:hidden}
+.slide.active{display:flex}
+.slide>*{max-width:100%;min-width:0}
+.slide::after{content:"";position:absolute;inset:0;background:radial-gradient(120% 80% at 100% 0%,rgba(255,255,255,.14),transparent 60%);pointer-events:none}
+.in{opacity:0;transform:translateY(16px);animation:up .6s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:var(--d,0s)}
+@keyframes up{to{opacity:1;transform:none}}
+.kick{font-size:13px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;opacity:.8}
+.h{font-size:32px;font-weight:800;line-height:1.08;letter-spacing:-.02em}
+.mega{font-size:88px;font-weight:900;line-height:.95;letter-spacing:-.04em}
+.name{font-size:46px;font-weight:900;line-height:1;letter-spacing:-.03em;word-break:break-word}
+.p{font-size:17px;opacity:.92}
+.small{font-size:13px;opacity:.75}
+.pill{display:inline-flex;align-self:flex-start;gap:6px;align-items:center;background:rgba(255,255,255,.18);border-radius:99px;padding:6px 12px;font-weight:600;font-size:14px}
+.list{display:flex;flex-direction:column;gap:7px}
+.row{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:15px}
+.row .r{font-weight:800;opacity:.7;text-align:right}
+.row .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.row .v{font-variant-numeric:tabular-nums;opacity:.9;white-space:nowrap}
+.row .mv{font-size:11px;opacity:.75;margin-left:6px}
+.track{grid-column:2/4;height:6px;border-radius:3px;background:rgba(255,255,255,.15);margin-top:-3px}
+.track b{display:block;height:100%;border-radius:3px;background:#fff;width:0;transition:width 1s cubic-bezier(.2,.8,.2,1) .3s}
+.cols{display:flex;align-items:flex-end;gap:5px;height:190px;margin-top:6px}
+.cols div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:6px}
+.cols span{width:100%;border-radius:5px 5px 2px 2px;background:rgba(255,255,255,.4);height:0;transition:height .9s cubic-bezier(.2,.8,.2,1)}
+.cols .pk span{background:#fff}
+.cols em{font-style:normal;font-size:11px;opacity:.7}
+.cols .lab{font-size:11px;font-weight:700;opacity:1}
+.heat{display:grid;grid-template-columns:24px repeat(24,minmax(0,1fr));gap:2px;font-size:10px;margin-top:8px}
+.heat i{aspect-ratio:1;border-radius:2px;background:#fff}
+.heat b{font-weight:500;opacity:.7;align-self:center;white-space:nowrap;overflow:visible}
+.emo-big{font-size:120px;line-height:1}
+.emo-row{display:flex;flex-wrap:wrap;gap:8px}
+.emo-row span{background:rgba(255,255,255,.16);border-radius:12px;padding:6px 10px;font-size:20px}
+.emo-row small{font-size:12px;opacity:.8;margin-left:4px}
+.bubble{background:#fff;color:#0b0b0b;border-radius:20px 20px 20px 6px;padding:14px 16px;font-size:17px;line-height:1.35;white-space:pre-wrap;word-break:break-word;max-height:260px;overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.bubble.sm{font-size:14px;padding:10px 12px;max-height:90px}
+.meta{font-size:13px;opacity:.85}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chips span{background:rgba(255,255,255,.2);border-radius:99px;padding:2px 9px;font-size:13px}
+.awards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:6px;overflow:auto}
+.aw{display:flex;flex-direction:column;gap:2px;background:rgba(255,255,255,.1);border-radius:14px;padding:8px 10px;min-width:0}
+.aw .e{font-size:14px;margin-right:5px;letter-spacing:0;vertical-align:-1px}
+.aw .t{font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;opacity:.75;margin-top:2px}
+.aw .w{font-weight:800;font-size:14px;line-height:1.15;overflow-wrap:anywhere}
+.aw .s{font-size:11px;opacity:.8;line-height:1.25}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stats div{background:rgba(255,255,255,.12);border-radius:16px;padding:14px}
+.stats b{display:block;font-size:30px;font-weight:900;letter-spacing:-.02em}
+.stats span{font-size:12px;opacity:.8}
+.float{position:absolute;font-size:30px;animation:fl 6s ease-in-out infinite;opacity:.9;pointer-events:none}
+.float.bub{background:rgba(255,255,255,.18);border-radius:18px 18px 18px 4px;padding:8px 12px;font-size:22px}
+@keyframes fl{50%{transform:translateY(-14px) rotate(-4deg)}}
+.btn{align-self:flex-start;background:#fff;color:#0b0b0b;border:0;border-radius:99px;padding:10px 18px;font:inherit;font-weight:700;cursor:pointer}
+.static .in{opacity:1!important;transform:none!important;animation:none!important}
+.static .track b,.static .cols span{transition:none!important}
+.credit{color:#fff;text-decoration:none;margin-top:6px}
+@media (max-height:720px){.slide{padding-top:54px;gap:10px}.awards{gap:5px}.aw{padding:6px 9px}.aw .t{font-size:9px}.aw .w{font-size:13px}.aw .s{font-size:10.5px}.mega{font-size:76px}.name{font-size:40px}}
+.credit:hover{text-decoration:underline}
+.hint{position:fixed;bottom:10px;left:0;right:0;text-align:center;font-size:12px;color:#898781}
+@media (max-width:520px){.hint{display:none}}
+</style>
+</head>
+<body>
+<div class="deck" id="deck" role="region" aria-roledescription="carousel">
+  <div class="bars" id="bars"></div>
+  <div class="top"><span id="chatname"></span><span id="count"></span></div>
+  <div id="slides"></div>
+</div>
+<div class="hint">Click or tap · ← → keys · each slide is screenshot-sized</div>
+<script>
+const D = {"chat": "Beach House Crew", "year": 2026, "total": 5935, "prev_total": 4290, "per_day": 17.40469208211144, "days_elapsed": 341, "through": "Dec 7", "partial": true, "big_day": {"date": "Friday, July 3", "n": 119}, "active_days": 235, "streak": 21, "streak_range": "Sep 13 – Oct 3", "months": [520, 357, 414, 383, 373, 1153, 1008, 352, 422, 366, 513, 74], "heat": [[45, 31, 29, 39, 0, 0, 0, 11, 19, 84, 40, 42, 8, 20, 14, 0, 7, 79, 44, 145, 122, 112, 94, 66], [4, 0, 19, 0, 0, 0, 0, 15, 77, 5, 12, 0, 4, 22, 21, 113, 58, 82, 49, 193, 138, 58, 60, 66], [46, 15, 25, 27, 0, 0, 0, 0, 0, 0, 0, 6, 21, 0, 28, 0, 10, 22, 26, 45, 31, 107, 67, 39], [12, 24, 17, 0, 0, 0, 0, 0, 0, 11, 61, 59, 0, 26, 53, 8, 32, 55, 91, 116, 63, 91, 59, 29], [10, 1, 0, 0, 0, 0, 0, 0, 48, 21, 23, 20, 21, 44, 51, 62, 50, 26, 30, 40, 85, 71, 53, 112], [102, 1, 21, 0, 0, 0, 0, 42, 41, 18, 89, 61, 42, 60, 45, 0, 28, 13, 63, 97, 130, 94, 53, 104], [8, 4, 24, 0, 0, 0, 0, 0, 7, 24, 25, 29, 9, 5, 22, 24, 19, 82, 16, 75, 124, 48, 102, 47]], "peak": {"dow": 1, "hour": 19}, "dow_tot": [1051, 996, 515, 807, 768, 1104, 694], "conversations": 279, "reactions": 2236, "people": [{"label": "Alex Rivera", "me": false, "msgs": 1613, "share": 0.27177759056444817, "rank": 1, "prev_rank": 1, "starts": 87, "reply": 135.79840947148648, "reply_txt": "2m 15s", "night": 0.08307501549907005, "early": 0.050216986980781156, "given": 176, "received": 648, "rpm": 0.40173589584624925, "lpm": 14.941103533787972, "gpm": 0.10911345319280844, "emoji": "😂", "emoji_n": 210, "word": "bro", "word_n": 236, "qualifies": true}, {"label": "You", "me": true, "msgs": 1380, "share": 0.2325189553496209, "rank": 2, "prev_rank": 2, "starts": 65, "reply": 172.55720297401473, "reply_txt": "2m 52s", "night": 0.08333333333333333, "early": 0.043478260869565216, "given": 256, "received": 513, "rpm": 0.3717391304347826, "lpm": 15.0, "gpm": 0.1855072463768116, "emoji": "😂", "emoji_n": 170, "word": "lmk", "word_n": 197, "qualifies": true}, {"label": "Sam Chen", "me": false, "msgs": 1235, "share": 0.2080876158382477, "rank": 3, "prev_rank": 3, "starts": 57, "reply": 154.33892520881378, "reply_txt": "2m 34s", "night": 0.10040485829959514, "early": 0.044534412955465584, "given": 764, "received": 494, "rpm": 0.4, "lpm": 16.518218623481783, "gpm": 0.6186234817813765, "emoji": "😂", "emoji_n": 144, "word": "literally", "word_n": 177, "qualifies": true}, {"label": "Jordan Patel", "me": false, "msgs": 973, "share": 0.16394271272114574, "rank": 4, "prev_rank": 4, "starts": 43, "reply": 162.6220090658145, "reply_txt": "2m 42s", "night": 0.06783144912641316, "early": 0.03597122302158273, "given": 402, "received": 336, "rpm": 0.34532374100719426, "lpm": 12.538540596094553, "gpm": 0.4131551901336074, "emoji": "😂", "emoji_n": 114, "word": "lowkey", "word_n": 139, "qualifies": true}, {"label": "Taylor Brooks", "me": false, "msgs": 734, "share": 0.12367312552653749, "rank": 5, "prev_rank": 5, "starts": 27, "reply": 151.51189128809338, "reply_txt": "2m 31s", "night": 0.0885558583106267, "early": 0.039509536784741145, "given": 638, "received": 245, "rpm": 0.3337874659400545, "lpm": 12.806539509536785, "gpm": 0.8692098092643051, "emoji": "😂", "emoji_n": 100, "word": "bestie", "word_n": 92, "qualifies": true}], "awards": [{"emoji": "🗣️", "title": "Yapper of the Year", "who": "Alex Rivera", "stat": "1,613 messages"}, {"emoji": "🚪", "title": "The Opener", "who": "Alex Rivera", "stat": "started 87 of 279 convos"}, {"emoji": "⚡", "title": "Fastest Thumbs", "who": "Alex Rivera", "stat": "2m 15s avg reply"}, {"emoji": "🐢", "title": "Leaves You on Read", "who": "You", "stat": "2m 52s avg reply"}, {"emoji": "🦉", "title": "Night Owl", "who": "Sam Chen", "stat": "10% of texts after midnight"}, {"emoji": "🌅", "title": "Early Bird", "who": "Alex Rivera", "stat": "5% of texts before 9am"}, {"emoji": "⭐", "title": "Crowd Favorite", "who": "Alex Rivera", "stat": "0.40 tapbacks per message"}, {"emoji": "😂", "title": "Class Clown", "who": "Sam Chen", "stat": "16.5 😂 per 100 messages"}, {"emoji": "🙌", "title": "Hype Person", "who": "Sam Chen", "stat": "764 tapbacks given"}, {"emoji": "🏜️", "title": "Driest Texter", "who": "Taylor Brooks", "stat": "0.33 tapbacks per message"}, {"emoji": "💘", "title": "Biggest Fan", "who": "Sam Chen", "stat": "260 tapbacks on Alex Rivera's texts"}], "fan": {"frm": "Sam Chen", "to": "Alex Rivera", "n": 260, "share": 0.3403141361256545}, "top_emoji": [["😂", 738], ["💀", 241], ["🎉", 233], ["😭", 225], ["🙌", 214], ["🏖️", 211]], "top": [{"who": "Taylor Brooks", "n": 4, "replies": 0, "date": "Jun 11", "text": "running 10 min late", "chips": [["😂", 4]]}, {"who": "Sam Chen", "n": 3, "replies": 0, "date": "Aug 25", "text": "happy birthday!! 🎉", "chips": [["😂", 2], ["‼️", 1]]}, {"who": "Alex Rivera", "n": 3, "replies": 0, "date": "Jun 2", "text": "bro 😂😂", "chips": [["😂", 2], ["👍", 1]]}], "tied": 1, "gap_hours": 4};
+const G = {violet:['#6250d6','#1f165c'],blue:['#2a78d6','#0d2f5c'],orange:['#eb6834','#6e250a'],aqua:['#1baf7a','#074a33'],
+  pink:['#d55181','#5e1430'],red:['#e34948','#5e1212'],gold:['#c98500','#4d3000'],ink:['#3a3a37','#0b0b0b'],green:['#0ca30c','#033803']};
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MONL=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DOW=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const qt=s=>s==null?'<i style="opacity:.6">🔒 message hidden</i>':esc(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Math.round(n).toLocaleString();
+const hr=h=>(h%12||12)+(h<12?'am':'pm');
+const d=(i)=>`style="--d:${(i*0.12).toFixed(2)}s"`;
+const num=(n,dec=0)=>`<span data-count="${n}" data-dec="${dec}">0</span>`;
+const P=D.people, Q=P.filter(p=>p.qualifies);
+const award=t=>D.awards.find(a=>a.title===t);
+
+const STATIC=/static/.test(location.search);
+if (STATIC) document.body.classList.add('static');
+const S=[];
+// 1 cover
+S.push({bg:'violet', html:`
+  ${(D.top_emoji.slice(0,5)).map((e,i)=>`<div class="float ${i%2?'':'bub'}" style="top:${[11,17,80,86,74][i]}%;${i%2?'right':'left'}:${[8,12,10,14,62][i]}%;animation-delay:${i*.7}s">${esc(e[0])}</div>`).join('')}
+  <div class="kick in" ${d(0)}>${D.year} in</div>
+  <div class="name in" ${d(1)} style="font-size:56px">${esc(D.chat)}</div>
+  <div class="p in" ${d(2)}>${P.length} people. ${fmt(D.total)} messages.</div>
+  <div class="small in" ${d(4)} style="margin-top:24px">Tap to start →</div>`});
+
+// 2 total
+const delta = D.prev_total ? (D.total-D.prev_total)/D.prev_total : null;
+S.push({bg:'blue', html:`
+  <div class="kick in" ${d(0)}>This year you all sent</div>
+  <div class="mega in" ${d(1)}>${num(D.total)}</div>
+  <div class="h in" ${d(2)}>messages</div>
+  <div class="p in" ${d(3)}>That's <b>${Math.round(D.per_day)}</b> a day${D.partial?`, as of ${esc(D.through)}`:''}.</div>
+  ${delta!==null?`<div class="pill in" ${d(4)}>${delta>=0?'▲':'▼'} ${Math.abs(Math.round(delta*100))}% vs ${D.year-1} (${fmt(D.prev_total)})</div>`:''}`});
+
+// 3 big day
+S.push({bg:'orange', html:`
+  <div class="kick in" ${d(0)}>Loudest day of the year</div>
+  <div class="h in" ${d(1)}>${esc(D.big_day.date)}</div>
+  <div class="mega in" ${d(2)}>${num(D.big_day.n)}</div>
+  <div class="p in" ${d(3)}>messages in one day. Something happened.</div>
+  <div class="p in" ${d(5)} style="margin-top:18px">The chat was active on <b>${D.active_days}</b> of ${D.days_elapsed} days. Longest streak: <b>${D.streak} days in a row</b> <span class="small">(${esc(D.streak_range)})</span>.</div>`});
+
+// 4 months
+const mx=Math.max(...D.months), pkm=D.months.indexOf(mx);
+S.push({bg:'aqua', html:`
+  <div class="kick in" ${d(0)}>Month by month</div>
+  <div class="h in" ${d(1)}>${MONL[pkm]} was peak ${esc(D.chat)}</div>
+  <div class="p in" ${d(2)}>${fmt(mx)} messages that month.</div>
+  <div class="cols in" ${d(3)}>${D.months.map((v,i)=>`<div class="${i===pkm?'pk':''}" title="${MONL[i]}: ${fmt(v)} messages">${i===pkm?`<em class="lab">${fmt(v)}</em>`:''}<span data-h="${(v/mx*100).toFixed(1)}"></span><em>${MON[i][0]}</em></div>`).join('')}</div>`});
+
+// 5 prime time
+const maxH=Math.max(...D.heat.flat()), bd=D.dow_tot.indexOf(Math.max(...D.dow_tot)), qd=D.dow_tot.indexOf(Math.min(...D.dow_tot));
+S.push({bg:'ink', html:`
+  <div class="kick in" ${d(0)}>Prime time</div>
+  <div class="h in" ${d(1)}>The chat comes alive on ${DOW[D.peak.dow]}s around ${hr(D.peak.hour)}</div>
+  <div class="p in" ${d(2)}>${DOW[bd]} is the busiest day. ${DOW[qd]} is the quietest.</div>
+  <div class="heat in" ${d(3)}>${D.heat.map((r,i)=>`<b>${DOW[i].slice(0,2)}</b>`+r.map((v,h)=>`<i title="${DOW[i]} ${hr(h)}: ${v}" style="opacity:${v?(.08+.92*Math.pow(v/maxH,.8)).toFixed(2):.04}"></i>`).join('')).join('')}
+    <b></b>${Array.from({length:24},(_,h)=>`<b style="font-size:9px">${h%6===0?hr(h):''}</b>`).join('')}</div>`});
+
+// 6 leaderboard
+const top6=P.slice(0,6), rest=P.length-6;
+const mv=p=>!D.prev_total?'':p.prev_rank==null?'<span class="mv">new</span>':p.prev_rank>p.rank?`<span class="mv">▲${p.prev_rank-p.rank}</span>`:p.prev_rank<p.rank?`<span class="mv">▼${p.rank-p.prev_rank}</span>`:'<span class="mv">—</span>';
+S.push({bg:'red', html:`
+  <div class="kick in" ${d(0)}>Who carried the chat</div>
+  <div class="h in" ${d(1)}>${P[0].me?'You talked the most':esc(P[0].label)+' talked the most'}</div>
+  <div class="p in" ${d(2)}>${Math.round(P[0].share*100)}% of every message this year.</div>
+  <div class="list in" ${d(3)} style="margin-top:8px">${top6.map(p=>`<div class="row"><span class="r">${p.rank}</span><span class="nm">${esc(p.label)}${mv(p)}</span><span class="v">${fmt(p.msgs)}</span><div class="track"><b data-w="${(p.msgs/P[0].msgs*100).toFixed(1)}"></b></div></div>`).join('')}
+  ${rest>0?`<div class="small">+ ${rest} more ${rest===1?'person':'people'}</div>`:''}</div>
+  ${D.prev_total?`<div class="small in" ${d(5)}>Arrows show the change in rank from ${D.year-1}.</div>`:''}`});
+
+// 7 opener
+const op=award('The Opener'), starters=[...Q].sort((a,b)=>b.starts-a.starts).slice(0,5);
+if (op) S.push({bg:'gold', html:`
+  <div class="kick in" ${d(0)}>🚪 The Opener</div>
+  <div class="name in" ${d(1)}>${esc(op.who)}</div>
+  <div class="p in" ${d(2)}>breaks the silence. After ${D.gap_hours}+ quiet hours, they're the one who texts first.</div>
+  <div class="list in" ${d(3)} style="margin-top:10px">${starters.map((p,i)=>`<div class="row"><span class="r">${i+1}</span><span class="nm">${esc(p.label)}</span><span class="v">${p.starts} of ${D.conversations}</span><div class="track"><b data-w="${(p.starts/starters[0].starts*100).toFixed(1)}"></b></div></div>`).join('')}</div>`});
+
+// 8 reply speed
+const rs=[...Q].filter(p=>p.reply!=null).sort((a,b)=>a.reply-b.reply);
+if (rs.length>=2) S.push({bg:'green', html:`
+  <div class="kick in" ${d(0)}>⚡ Reply speed</div>
+  <div class="h in" ${d(1)}>${esc(rs[0].label)} ${rs[0].me?'have':'has'} the fastest thumbs</div>
+  <div class="p in" ${d(2)}>${esc(rs[0].reply_txt)} on average to answer someone. ${esc(rs[rs.length-1].label)} takes ${esc(rs[rs.length-1].reply_txt)}. 🐢</div>
+  <div class="list in" ${d(3)} style="margin-top:8px">${rs.slice(0,7).map((p,i)=>`<div class="row"><span class="r">${i+1}</span><span class="nm">${esc(p.label)}</span><span class="v">${esc(p.reply_txt)}</span><div class="track"><b data-w="${(p.reply/rs[Math.min(6,rs.length-1)].reply*100).toFixed(1)}"></b></div></div>`).join('')}</div>
+  <div class="small in" ${d(5)}>Average time to reply to someone else, within a live conversation.</div>`});
+
+// 9 tapbacks
+const hype=award('Hype Person'), fav=award('Crowd Favorite'), lurk=award('Professional Lurker');
+S.push({bg:'pink', html:`
+  <div class="kick in" ${d(0)}>Tapbacks</div>
+  <div class="mega in" ${d(1)}>${num(D.reactions)}</div>
+  <div class="h in" ${d(2)}>❤️ 😂 ‼️ 👍 handed out</div>
+  ${hype?`<div class="p in" ${d(3)} style="margin-top:12px">🙌 <b>${esc(hype.who)}</b> is the hype person: ${esc(hype.stat)}.</div>`:''}
+  ${fav?`<div class="p in" ${d(4)}>⭐ <b>${esc(fav.who)}</b> is the crowd favorite: ${esc(fav.stat)}.</div>`:''}
+  ${lurk?`<div class="p in" ${d(5)}>👀 <b>${esc(lurk.who)}</b> is a professional lurker: ${esc(lurk.stat)}.</div>`:''}`});
+
+// 10 driest
+const dry=award('Driest Texter');
+if (dry) { const dp=P.find(p=>p.label===dry.who);
+S.push({bg:'gold', html:`
+  <div class="float" style="top:16%;right:12%">🌵</div><div class="float" style="bottom:12%;right:20%;animation-delay:1s">🏜️</div>
+  <div class="kick in" ${d(0)}>A roast</div>
+  <div class="h in" ${d(1)}>Driest texter of ${D.year}</div>
+  <div class="name in" ${d(2)}>${esc(dry.who)}</div>
+  <div class="p in" ${d(3)}><b>${dp.rpm.toFixed(2)}</b> tapbacks per message. The chat average is ${(D.reactions/D.total).toFixed(2)}.</div>
+  <div class="p in" ${d(5)}>${dp.me?`Yes, that's you. Be funnier in ${D.year+1}.`:`Read, but rarely loved.`}</div>`}); }
+
+// 11 class clown
+const clown=award('Class Clown'), funny=[...Q].sort((a,b)=>b.lpm-a.lpm).slice(0,5);
+if (clown) S.push({bg:'orange', html:`
+  <div class="kick in" ${d(0)}>😂 Class clown</div>
+  <div class="name in" ${d(1)}>${esc(clown.who)}</div>
+  <div class="p in" ${d(2)}>${esc(clown.stat)}. Nobody gets more laughs per text.</div>
+  <div class="list in" ${d(3)} style="margin-top:10px">${funny.map((p,i)=>`<div class="row"><span class="r">${i+1}</span><span class="nm">${esc(p.label)}</span><span class="v">${p.lpm.toFixed(1)}</span><div class="track"><b data-w="${(p.lpm/funny[0].lpm*100).toFixed(1)}"></b></div></div>`).join('')}</div>
+  <div class="small in" ${d(5)}>😂 tapbacks received per 100 messages</div>`});
+
+// 12 biggest fan
+if (D.fan) S.push({bg:'red', html:`
+  <div class="kick in" ${d(0)}>💘 Biggest fan</div>
+  <div class="name in" ${d(1)}>${esc(D.fan.frm)}</div>
+  <div class="h in" ${d(2)} style="opacity:.8">→ ${esc(D.fan.to)}</div>
+  <div class="p in" ${d(3)}><b>${D.fan.n}</b> tapbacks on ${esc(D.fan.to)}'s texts. That's ${Math.round(D.fan.share*100)}% of all ${esc(D.fan.frm)}'s reactions this year.</div>`});
+
+// 13 emoji
+const pe=Q.filter(p=>p.emoji).slice(0,8);
+if (D.top_emoji.length) S.push({bg:'violet', html:`
+  <div class="kick in" ${d(0)}>Emoji of the year</div>
+  <div class="emo-big in" ${d(1)}>${esc(D.top_emoji[0][0])}</div>
+  <div class="p in" ${d(2)}>used ${fmt(D.top_emoji[0][1])} times</div>
+  <div class="emo-row in" ${d(3)}>${D.top_emoji.slice(1,8).map(([e,n])=>`<span>${esc(e)}<small>${n}</small></span>`).join('')}</div>
+  ${pe.length?`<div class="list in" ${d(5)} style="margin-top:10px;gap:4px">${pe.map(p=>`<div class="row" style="grid-template-columns:minmax(0,1fr) auto"><span class="nm" style="font-weight:500">${esc(p.label)}</span><span class="v">${esc(p.emoji)} ×${p.emoji_n}</span></div>`).join('')}</div>`:''}`});
+
+// 14 words
+const pw=Q.filter(p=>p.word);
+if (pw.length) S.push({bg:'blue', html:`
+  <div class="kick in" ${d(0)}>Signature words</div>
+  <div class="h in" ${d(1)}>Basically trademarked</div>
+  <div class="p in" ${d(2)}>The word each person says way more than anyone else.</div>
+  <div class="list in" ${d(3)} style="margin-top:10px;gap:10px">${pw.slice(0,8).map(p=>`<div class="row" style="grid-template-columns:minmax(0,1fr) auto"><span class="nm" style="font-weight:500">${esc(p.label)}</span><span class="v"><b style="font-size:19px">“${esc(p.word)}”</b> <span class="small">×${p.word_n}</span></span></div>`).join('')}</div>`});
+
+// 15 message of the year
+if (D.top.length){ const t=D.top[0];
+S.push({bg:'aqua', html:`
+  <div class="kick in" ${d(0)}>🏆 Message of the year</div>
+  ${D.tied>3?`<div class="p in" ${d(1)}>${D.tied} messages got a tapback from all ${t.n} others. The tiebreaker is thread replies, then 😂.</div>`:''}
+  <div class="bubble in" ${d(2)}>${qt(t.text)}</div>
+  <div class="meta in" ${d(3)}><b>${esc(t.who)}</b> · ${esc(t.date)} · ${t.n} tapbacks${t.replies?` · ${t.replies} replies`:''}</div>
+  <div class="chips in" ${d(3)}>${t.chips.map(([e,n])=>`<span>${esc(e)} ${n}</span>`).join('')}</div>
+  ${D.top.slice(1).map((r,i)=>`<div class="in" ${d(5+i)} style="margin-top:8px"><div class="bubble sm">${qt(r.text)}</div><div class="meta" style="margin-top:4px">#${i+2} · ${esc(r.who)} · ${esc(r.date)} · ${r.n} tapbacks</div></div>`).join('')}`}); }
+
+// 16 awards
+S.push({bg:'ink', html:`
+  <div class="kick in" ${d(0)}>The ${D.year} awards</div>
+  <div class="awards in" ${d(1)}>${D.awards.map(a=>`<div class="aw"><div class="t"><span class="e">${a.emoji}</span>${esc(a.title)}</div><div class="w">${esc(a.who)}</div><div class="s">${esc(a.stat)}</div></div>`).join('')}</div>`});
+
+// 17 outro
+S.push({bg:'violet', html:`
+  <div class="kick in" ${d(0)}>That's a wrap on</div>
+  <div class="name in" ${d(1)}>${esc(D.chat)} ${D.year}</div>
+  <div class="stats in" ${d(2)} style="margin-top:10px">
+    <div><b>${fmt(D.total)}</b><span>messages</span></div>
+    <div><b>${fmt(D.reactions)}</b><span>tapbacks</span></div>
+    <div><b>${D.active_days}</b><span>days active</span></div>
+    <div><b>${fmt(D.conversations)}</b><span>conversations</span></div></div>
+  <div class="p in" ${d(4)} style="margin-top:8px">See you in ${D.year+1}. 👋</div>
+  <button class="btn in" ${d(5)} id="replay">↺ Watch again</button>
+  <a class="small in credit" ${d(6)} href="https://github.com/grkapoor17/groupchat-wrapped" target="_blank" rel="noopener">made with groupchat-wrapped ↗</a>`});
+
+// ---- deck mechanics
+const slides=document.getElementById('slides'), bars=document.getElementById('bars');
+slides.innerHTML=S.map(s=>`<section class="slide" style="background:linear-gradient(160deg,${G[s.bg][0]},${G[s.bg][1]})">${s.html}</section>`).join('');
+bars.innerHTML=S.map(()=>'<i></i>').join('');
+document.getElementById('chatname').textContent=`${D.chat} · ${D.year}`;
+document.title=`${D.chat} · ${D.year}`;
+const els=[...slides.children]; let cur=0;
+function countUp(el){ const end=+el.dataset.count, dec=+el.dataset.dec, t0=performance.now();
+  if (STATIC){ el.textContent=dec?end.toFixed(dec):end.toLocaleString(); return; }
+  const step=t=>{ const k=Math.min(1,(t-t0)/1100), v=end*(1-Math.pow(1-k,3)); el.textContent=dec?v.toFixed(dec):Math.round(v).toLocaleString(); if(k<1) requestAnimationFrame(step); };
+  requestAnimationFrame(step); }
+function show(i){
+  cur=Math.max(0,Math.min(S.length-1,i));
+  els.forEach((e,k)=>{ e.classList.toggle('active',k===cur); });
+  const s=els[cur];
+  s.querySelectorAll('.in').forEach(e=>{ e.style.animation='none'; e.offsetHeight; e.style.animation=''; });
+  s.querySelectorAll('[data-count]').forEach(countUp);
+  s.querySelectorAll('[data-w]').forEach(b=>{ if (STATIC){ b.style.width=b.dataset.w+'%'; return; } b.style.width='0'; requestAnimationFrame(()=>requestAnimationFrame(()=>b.style.width=b.dataset.w+'%')); });
+  s.querySelectorAll('[data-h]').forEach(b=>{ b.style.height='0'; setTimeout(()=>b.style.height=b.dataset.h+'%',STATIC?0:350); });
+  [...bars.children].forEach((b,k)=>{ b.className=k<cur?'done':k===cur?'on':''; });
+  document.getElementById('count').textContent=`${cur+1} / ${S.length}`;
+  if (location.hash!=='#'+(cur+1)) history.replaceState(null,'','#'+(cur+1));
+}
+document.getElementById('deck').addEventListener('click',e=>{
+  if (e.target.closest('a')) return;
+  if (e.target.id==='replay'){ show(0); return; }
+  const sc=e.target.closest('.awards,.bubble');
+  if (sc && sc.scrollHeight>sc.clientHeight) return;
+  const r=e.currentTarget.getBoundingClientRect();
+  show(cur + (e.clientX-r.left < r.width*.3 ? -1 : 1));
+});
+addEventListener('keydown',e=>{
+  if (['ArrowRight',' ','Enter'].includes(e.key)){ e.preventDefault(); show(cur+1); }
+  if (e.key==='ArrowLeft') show(cur-1);
+});
+show((parseInt(location.hash.slice(1))||1)-1);
+</script>
+</body>
+</html>
