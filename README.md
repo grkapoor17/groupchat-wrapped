@@ -4,7 +4,7 @@
 
 It runs entirely on your Mac. Nothing is uploaded anywhere.
 
-![Preview of a groupchat-wrapped deck](docs/preview.png)
+![Preview of a groupchat-wrapped deck](https://raw.githubusercontent.com/grkapoor17/groupchat-wrapped/main/docs/preview.png)
 
 **[See a live demo →](https://grkapoor17.github.io/groupchat-wrapped/demo/)** (made-up people, made-up chat)
 
@@ -54,7 +54,7 @@ For names, the tool asks the Contacts app, and macOS shows a one-time "allow acc
 
 - **Local only.** The script never makes a network request. Your messages, contacts and the deck stay on your Mac until you choose to share the deck.
 - **Read-only.** It works on a temporary copy of the database and never modifies Messages.
-- **One file you can read.** All of it is in [`groupchat_wrapped.py`](groupchat_wrapped.py), with no dependencies.
+- **One file you can read.** All of it is in [`groupchat_wrapped.py`](https://github.com/grkapoor17/groupchat-wrapped/blob/main/groupchat_wrapped.py), with no dependencies.
 - **The deck quotes real messages** on the "message of the year" slide. Run with `--no-quotes` to hide them before sharing.
 - Remember your friends are in it. Share it with the group, not the internet.
 
