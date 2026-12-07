@@ -82,7 +82,9 @@ input[type=text]:focus,select:focus{outline:2px solid #9085e9;outline-offset:0;b
 .side h3{font-size:16px;margin:18px 0 6px}
 .side ol{padding-left:20px;color:var(--ink2);font-size:14px;margin:0}
 .side li{margin:6px 0}
-.side .warn{color:var(--muted);font-size:13px;margin-top:10px}
+.side .warn{color:var(--muted);font-size:13px;margin-top:12px}
+.linkbtn{font:inherit;background:none;border:0;padding:0;color:var(--ink2);text-decoration:underline;cursor:pointer}
+.pill{font-size:12px;font-weight:600;color:#c8c1ff;background:rgba(98,80,214,.22);border:1px solid rgba(144,133,233,.45);border-radius:99px;padding:2px 10px;margin-left:2px}
 @media (max-width:760px){.result{grid-template-columns:1fr}.phone{width:100%;max-width:380px;margin:0 auto}.people{grid-template-columns:1fr}}
 .how{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:40px 0 10px}
 .how div{background:var(--card);border:1px solid var(--ring);border-radius:16px;padding:16px 18px;color:var(--ink2);font-size:14px}
@@ -117,7 +119,7 @@ footer p{margin:6px 0}
       <ol class="howto">
         <li><b>Quit Messages</b> so your latest texts are included.</li>
         <li>In <b>Finder</b>, press <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>G</kbd>, paste <code>~/Library/Messages</code><button class="copy" data-copy="~/Library/Messages">Copy</button> and press Return.</li>
-        <li>Drag <b>chat.db</b> onto the box below. If there's a <b>chat.db-wal</b> file, drag it in too: it holds your newest texts.</li>
+        <li>Drag <b>chat.db</b> onto the box below. If there's a <b>chat.db-wal</b> file, drag it in too (now or right after): it holds your newest texts.</li>
       </ol>
       <label class="drop" id="drop">
         <input type="file" id="dbfile" multiple hidden>
@@ -136,32 +138,45 @@ footer p{margin:6px 0}
   </section>
 
   <section class="step locked" id="step2">
-    <div class="step-h"><div class="num">2</div><h2>Pick a group chat</h2></div>
+    <div class="step-h"><div class="num">2</div><h2>Show names, not phone numbers</h2><span class="pill">Recommended</span></div>
     <div class="body">
-      <div class="row"><label>Year <select id="year"></select></label><span id="chatcount"></span></div>
-      <div class="chatlist" id="chats"></div>
-      <details class="help" id="vcfbox">
-        <summary>Show names instead of phone numbers (optional)</summary>
-        <p>Your browser can't open Contacts directly, so export them: in <b>Contacts</b>, press ⌘A, then <b>File ▸ Export ▸ Export vCard…</b>, and drop the file here. Or just type names in the next step.</p>
-        <label class="drop compact" id="vcfdrop"><input type="file" id="vcffile" accept=".vcf,text/vcard,text/x-vcard" hidden><div class="big" style="font-size:16px">Drop your Contacts export (.vcf)</div></label>
-        <div class="status" id="svcf"></div>
-      </details>
+      <p class="sub" style="margin:0 0 12px">Your browser can't open Contacts on its own, so export them once. It takes about 20 seconds, and the file stays on your computer.</p>
+      <ol class="howto">
+        <li>Open the <b>Contacts</b> app and click <b>All Contacts</b> in the sidebar.</li>
+        <li>Press <kbd>⌘</kbd> <kbd>A</kbd> to select everyone.</li>
+        <li>Choose <b>File ▸ Export ▸ Export vCard…</b> and save it to your Desktop.</li>
+        <li>Drag the saved file onto the box below.</li>
+      </ol>
+      <label class="drop" id="vcfdrop">
+        <input type="file" id="vcffile" accept=".vcf,text/vcard,text/x-vcard" hidden>
+        <div class="big">Drop your contacts here</div>
+        <div class="small">the .vcf file you just exported · or click to choose it</div>
+      </label>
+      <div class="status" id="svcf"></div>
+      <p class="fine">Rather not? <a href="#step3" id="skipnames">Skip this step</a> and type names for the people in your chat in step 4.</p>
     </div>
   </section>
 
   <section class="step locked" id="step3">
-    <div class="step-h"><div class="num">3</div><h2>Who's who</h2></div>
+    <div class="step-h"><div class="num">3</div><h2>Pick a group chat</h2></div>
     <div class="body">
-      <p class="sub" style="margin:0 0 14px">Fill in anyone showing as a number. Names stay in this tab. People with the same name are counted as one person, which helps when someone texts from both a phone number and an email.</p>
-      <div class="people" id="people"></div>
-      <label class="check"><input type="checkbox" id="noquotes"> Hide the text of actual messages (a good idea if you'll share it widely)</label>
-      <button class="btn primary" id="build">Make our Wrapped 🎁</button>
-      <div class="status" id="s3"></div>
+      <div class="row"><label>Year <select id="year"></select></label><span id="chatcount"></span></div>
+      <div class="chatlist" id="chats"></div>
     </div>
   </section>
 
   <section class="step locked" id="step4">
-    <div class="step-h"><div class="num">4</div><h2>Your Wrapped</h2></div>
+    <div class="step-h"><div class="num">4</div><h2>Who's who</h2></div>
+    <div class="body">
+      <p class="sub" style="margin:0 0 14px">Fill in anyone still showing as a number. Names stay in this tab. People with the same name are counted as one person, which helps when someone texts from both a phone number and an email.</p>
+      <div class="people" id="people"></div>
+      <button class="btn primary" id="build">Make our Wrapped</button>
+      <div class="status" id="s3"></div>
+    </div>
+  </section>
+
+  <section class="step locked" id="step5">
+    <div class="step-h"><div class="num">5</div><h2>Your Wrapped</h2></div>
     <div class="body">
       <div class="result">
         <div class="phone"><iframe id="deck" title="Your Wrapped deck"></iframe></div>
@@ -174,16 +189,16 @@ footer p{margin:6px 0}
             <li><b>Easiest:</b> open it full screen, screenshot the slides and send them to the chat.</li>
             <li><b>As a link:</b> download the deck, put it in a new folder, and drag that folder onto <a href="https://app.netlify.com/drop" target="_blank" rel="noopener">app.netlify.com/drop</a> (free account). New Netlify links start private: switch it to public under Project configuration ▸ General ▸ Visitor access. Then text the link.</li>
           </ol>
-          <p class="warn" id="quotewarn">Heads up: the deck quotes real messages. Anyone with a link can see them.</p>
+          <p class="warn" id="quotewarn"></p>
         </div>
       </div>
     </div>
   </section>
 
   <div class="how">
-    <div><b>🔒 Private by design</b>Your chat.db is read by code running in this tab. Nothing is uploaded. Once the page has loaded, it even works with Wi-Fi off.</div>
-    <div><b>🧾 Open source</b>All the code is on <a href="https://github.com/grkapoor17/groupchat-wrapped" target="_blank" rel="noopener">GitHub</a>, including a command-line version for the technically inclined.</div>
-    <div><b>🍎 Mac + iMessage</b>Your Messages history lives on your Mac. Group chats need at least a few hundred messages for the awards to kick in.</div>
+    <div><b>Private by design</b>Your chat.db is read by code running in this tab. Nothing is uploaded. Once the page has loaded, it even works with Wi-Fi off.</div>
+    <div><b>Open source</b>All the code is on <a href="https://github.com/grkapoor17/groupchat-wrapped" target="_blank" rel="noopener">GitHub</a>, including a command-line version for the technically inclined.</div>
+    <div><b>Mac + iMessage</b>Your Messages history lives on your Mac. Group chats need at least a few hundred messages for the awards to kick in.</div>
   </div>
 </main>
 

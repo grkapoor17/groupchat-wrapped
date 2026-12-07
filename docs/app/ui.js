@@ -4,21 +4,21 @@
   "use strict";
   const $ = (s) => document.querySelector(s);
   const ME = GCW.ME;
+  const STEPS = 5;
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const size = (b) => (b >= 1e9 ? (b / 1e9).toFixed(1) + " GB" : Math.max(1, Math.round(b / 1e6)) + " MB");
-  const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "chat";
 
   // ---- worker plumbing
   const worker = new Worker("app/worker.js");
   let seq = 0;
   const pending = new Map();
+  let workerError = null; // a crash while the worker starts up would otherwise hang every request
   worker.onmessage = ({ data }) => {
     const p = pending.get(data.id);
     if (!p) return;
     pending.delete(data.id);
     (data.type === "error" ? p.reject : p.resolve)(data);
   };
-  let workerError = null; // a crash while the worker starts up would otherwise hang every request
   worker.onerror = (e) => {
     workerError = { code: "WORKER", detail: `${e.message || "worker failed to start"} (${e.filename || "?"}:${e.lineno || "?"})` };
     for (const p of pending.values()) p.reject(workerError);
@@ -33,18 +33,23 @@
   const template = fetch("app/deck-template.html").then((r) => r.text());
 
   // ---- state + ui helpers
-  const st = { names: {}, me: "", year: null, chats: [], chat: null, people: [], deckUrl: null, loaded: false };
+  const st = {
+    names: {}, me: "", year: null, chats: [], chat: null, people: [], deckUrl: null,
+    loaded: false, dbFile: null, walFile: null, quotes: true,
+  };
   const params = new URLSearchParams(location.search);
+  const auto = params.has("auto");
 
   function status(sel, kind, html) {
     const el = $(sel);
     el.className = "status " + (kind || "");
     el.innerHTML = (kind === "work" ? '<span class="spin"></span>' : "") + html;
   }
-  function unlock(n) { $("#step" + n).classList.remove("locked"); }
-  function lockFrom(n) { for (let i = n; i <= 4; i++) { $("#step" + i).classList.add("locked"); $("#step" + i).classList.remove("done"); } }
-  function done(n) { $("#step" + n).classList.add("done"); }
-  function scrollTo(n) { $("#step" + n).scrollIntoView({ behavior: "smooth", block: "start" }); }
+  const step = (n) => $("#step" + n);
+  function unlock(n) { step(n).classList.remove("locked"); }
+  function lockFrom(n) { for (let i = n; i <= STEPS; i++) { step(i).classList.add("locked"); step(i).classList.remove("done"); } }
+  function done(n) { step(n).classList.add("done"); }
+  function scrollTo(n) { if (!auto) step(n).scrollIntoView({ behavior: "smooth", block: "start" }); }
   function namesForWorker() {
     const n = Object.assign({}, st.names);
     const me = st.me.trim();
@@ -67,44 +72,84 @@
     }
   }
 
-  // ---- step 1: open chat.db
+  // ---- step 1: open chat.db (+ chat.db-wal, dropped together or one after the other)
+  const baseName = (f) => f.name.replace(/ copy$/i, "").replace(/ copy\./i, ".");
+  const isWal = (f) => /-wal$/i.test(baseName(f));
+  const isShm = (f) => /-shm$/i.test(baseName(f));
+  const isVcf = (f) => /\.vcf$/i.test(f.name);
+
   async function openFiles(list) {
     const files = [...list];
     if (!files.length) return;
-    const vcf = files.find((f) => /\.vcf$/i.test(f.name));
-    const rest = files.filter((f) => f !== vcf);
+    const vcf = files.find(isVcf);
+    const rest = files.filter((f) => !isVcf(f) && !isShm(f));
     if (vcf && !rest.length) return loadVcf(vcf);
-    const base = (f) => f.name.replace(/ copy$/i, "").replace(/ copy\./i, ".");
-    const wal = rest.find((f) => /-wal$/i.test(base(f)));
-    const db = rest.find((f) => f !== wal && !/-shm$/i.test(base(f)));
-    if (!db) return status("#s1", "err", "Drop the file called <b>chat.db</b> (and <b>chat.db-wal</b> if it's there).");
+    const wal = rest.find(isWal);
+    const db = rest.find((f) => !isWal(f));
+    if (!db && !wal) return status("#s1", "err", "Drop the file called <b>chat.db</b> (and <b>chat.db-wal</b> if it's there).");
+    if (wal) st.walFile = wal;
+    if (db) st.dbFile = db;
+    if (!st.dbFile) {
+      return status("#s1", "ok", "✓ Got chat.db-wal. Now drop <b>chat.db</b> from the same folder.");
+    }
+    const adding = !db && wal && st.loaded;      // just adding the -wal to an open database
+    const keep = st.chat && st.chat.ids.join();
     lockFrom(2);
-    $("#step1").classList.remove("done");
-    status("#s1", "work", `Reading ${esc(db.name)} (${size(db.size)}). Everything stays on your computer…`);
+    step(1).classList.remove("done");
+    status("#s1", "work", adding ? "Adding your newest texts…"
+      : `Reading ${esc(st.dbFile.name)} (${size(st.dbFile.size)}). Everything stays on your computer…`);
     try {
-      const r = await call("open", { db, wal: wal || null });
+      const r = await call("open", { db: st.dbFile, wal: st.walFile });
       st.loaded = true;
+      if (r.first == null) throw { code: "NO_GROUPS" };
       const now = new Date().getFullYear();
       const sel = $("#year");
+      const prevYear = st.year;
       sel.innerHTML = "";
-      if (r.first == null) throw { code: "NO_GROUPS" };
       for (let y = r.last; y >= r.first; y--) sel.add(new Option(String(y), String(y)));
-      st.year = r.last >= now ? now : r.last;
+      st.year = prevYear && prevYear >= r.first && prevYear <= r.last ? prevYear : r.last >= now ? now : r.last;
       sel.value = String(st.year);
-      status("#s1", "ok", "✓ Got your messages" + (wal ? ", including the newest ones." :
-        ". <span style='color:var(--muted)'>(Add chat.db-wal too if you want texts from the last few hours.)</span>"));
+      status("#s1", "ok", st.walFile ? "✓ Got your messages, including the newest ones." :
+        "✓ Got your messages. <span style='color:var(--muted)'>(Drop chat.db-wal too if you want texts from the last few hours.)</span>");
       done(1);
       unlock(2);
+      unlock(3);
+      if (Object.keys(st.names).length) done(2);
       if (vcf) await loadVcf(vcf);
       await loadChats();
-      if (!params.has("auto")) scrollTo(2);
+      const again = keep && st.chats.find((c) => c.ids.join() === keep);
+      if (again) await selectChat(again, { quiet: true });
+      else scrollTo(Object.keys(st.names).length ? 3 : 2);
     } catch (e) {
       if (e && e.code === "NO_GROUPS") status("#s1", "err", "No group chats found in this file.");
       else status("#s1", "err", explain(e));
     }
   }
 
-  // ---- step 2: pick a chat
+  // ---- step 2: contacts
+  async function loadVcf(file) {
+    try {
+      const found = GCW.parseVcf(await file.text());
+      const n = Object.keys(found).length;
+      if (!n) throw new Error("empty");
+      for (const [k, v] of Object.entries(found)) if (!st.names[k]) st.names[k] = v;
+      status("#svcf", "ok", `✓ Got names for ${n.toLocaleString()} phone numbers and emails.`);
+      done(2);
+      if (st.loaded) {
+        await loadChats();
+        if (st.chat) {
+          const again = st.chats.find((c) => c.ids.join() === st.chat.ids.join());
+          if (again) st.chat = again;
+          renderPeople();
+        } else scrollTo(3);
+      }
+    } catch (e) {
+      status("#svcf", "err", "Couldn't find any contacts in that file. Export it from Contacts with File ▸ Export ▸ Export vCard….");
+    }
+  }
+  $("#skipnames").addEventListener("click", (e) => { e.preventDefault(); scrollTo(3); });
+
+  // ---- step 3: pick a chat
   async function loadChats() {
     $("#chatcount").textContent = "Loading…";
     const { chats } = await call("chats", { names: namesForWorker(), year: st.year });
@@ -126,37 +171,23 @@
   $("#year").addEventListener("change", async (e) => {
     st.year = +e.target.value;
     st.chat = null;
-    lockFrom(3);
+    lockFrom(4);
     await loadChats();
   });
 
-  async function selectChat(chat) {
+  async function selectChat(chat, opts) {
     st.chat = chat;
     document.querySelectorAll(".chat").forEach((b) => b.classList.toggle("sel", st.chats[+b.dataset.i] === chat));
-    lockFrom(3);
+    lockFrom(4);
     const { people } = await call("people", { chat: { ids: chat.ids }, year: st.year });
     st.people = people;
     renderPeople();
-    done(2);
-    unlock(3);
-    if (!params.has("auto")) scrollTo(3);
+    done(3);
+    unlock(4);
+    if (!(opts && opts.quiet)) scrollTo(4);
   }
 
-  async function loadVcf(file) {
-    try {
-      const found = GCW.parseVcf(await file.text());
-      let added = 0;
-      for (const [k, v] of Object.entries(found)) if (!st.names[k]) { st.names[k] = v; added++; }
-      status("#svcf", "ok", `✓ Found ${Object.keys(found).length.toLocaleString()} phone numbers and emails in your contacts.`);
-      $("#vcfbox").open = true;
-      if (st.loaded) await loadChats();
-      if (st.chat) renderPeople();
-    } catch (e) {
-      status("#svcf", "err", "Couldn't read that file. Export it from Contacts with File ▸ Export ▸ Export vCard….");
-    }
-  }
-
-  // ---- step 3: names
+  // ---- step 4: names for this chat
   function renderPeople() {
     const rows = [`<div class="person"><div><div class="h"><b>You</b></div><div class="c">how you'll appear in the deck</div></div>` +
       `<input type="text" id="me" placeholder="You" value="${esc(st.me)}"></div>`];
@@ -184,28 +215,32 @@
     return firsts.slice(0, 3).join(", ") + (firsts.length > 3 ? ` + ${firsts.length - 3} more` : "");
   }
 
-  // ---- step 4: build + show
+  // ---- step 5: build + show
+  function renderQuoteNote() {
+    $("#quotewarn").innerHTML = st.quotes
+      ? 'The "message of the year" slide shows real messages, so anyone with a link can read them. ' +
+        '<button class="linkbtn" id="togglequotes">Hide message text</button>'
+      : 'Message text is hidden on the "message of the year" slide. <button class="linkbtn" id="togglequotes">Show it again</button>';
+  }
   async function build() {
     if (!st.chat) return;
     $("#build").disabled = true;
     status("#s3", "work", "Crunching the numbers…");
     try {
-      const quotes = !$("#noquotes").checked;
       const { data } = await call("build", {
-        chat: { ids: st.chat.ids, name: chatTitle() }, names: namesForWorker(), year: st.year, quotes,
+        chat: { ids: st.chat.ids, name: chatTitle() }, names: namesForWorker(), year: st.year, quotes: st.quotes,
       });
       if (!data) { status("#s3", "err", `No messages in this chat in ${st.year}.`); return; }
       const html = GCW.render(data, await template);
       if (st.deckUrl) URL.revokeObjectURL(st.deckUrl);
       st.deckUrl = URL.createObjectURL(new Blob([html], { type: "text/html" }));
-      st.slug = slug(data.chat) + "-" + data.year;
       $("#deck").src = st.deckUrl;
-      $("#quotewarn").style.display = quotes ? "" : "none";
+      renderQuoteNote();
       status("#s3", "ok", `✓ ${data.total.toLocaleString()} messages, ${data.reactions.toLocaleString()} tapbacks, ${data.awards.length} awards.`);
-      done(3);
-      unlock(4);
       done(4);
-      scrollTo(4);
+      unlock(5);
+      done(5);
+      scrollTo(5);
     } catch (e) {
       status("#s3", "err", "Something went wrong building the deck" +
         (e && e.detail ? `: <code>${esc(String(e.detail).split("\n")[0].slice(0, 160))}</code>` : "."));
@@ -214,6 +249,11 @@
     }
   }
   $("#build").addEventListener("click", build);
+  $("#quotewarn").addEventListener("click", (e) => {
+    if (e.target.id !== "togglequotes") return;
+    st.quotes = !st.quotes;
+    build();
+  });
   $("#full").addEventListener("click", () => st.deckUrl && window.open(st.deckUrl, "_blank"));
   $("#download").addEventListener("click", () => {
     if (!st.deckUrl) return;
@@ -224,7 +264,7 @@
     a.click();
     a.remove();
   });
-  $("#again").addEventListener("click", () => scrollTo(2));
+  $("#again").addEventListener("click", () => scrollTo(3));
 
   // ---- drag & drop, pickers, copy buttons
   for (const [zone, input, handler] of [["#drop", "#dbfile", openFiles], ["#vcfdrop", "#vcffile", (f) => loadVcf(f[0])]]) {
@@ -265,6 +305,7 @@
       fetch("demo/sample-names.json").then((r) => r.json()),
     ]);
     for (const [h, n] of Object.entries(cfg.handles || {})) st.names[GCW.normHandle(h)] = n;
+    status("#svcf", "ok", "✓ The made-up chat comes with names already.");
     await openFiles([new File([db], "chat.db")]);
   }
   $("#sample").addEventListener("click", (e) => { e.preventDefault(); loadSample(); });
@@ -272,7 +313,7 @@
   // ?sample&auto runs the whole flow with the sample chat (used for testing).
   if (params.has("sample")) {
     loadSample().then(async () => {
-      if (params.has("auto") && st.chats.length) {
+      if (auto && st.chats.length) {
         await selectChat(st.chats[0]);
         await build();
       }
