@@ -27,7 +27,7 @@ import tempfile
 import textwrap
 from collections import Counter, defaultdict
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 APPLE_EPOCH = 978307200                      # 2001-01-01 in unix seconds
 ME = "__me__"
@@ -169,14 +169,45 @@ out;
 """
 
 
+TERMINALS = {  # $TERM_PROGRAM → (name shown in System Settings, bundle id)
+    "Apple_Terminal": ("Terminal", "com.apple.Terminal"),
+    "iTerm.app": ("iTerm", "com.googlecode.iterm2"),
+    "WarpTerminal": ("Warp", "dev.warp.Warp-Stable"),
+    "ghostty": ("Ghostty", "com.mitchellh.ghostty"),
+    "vscode": ("your editor (VS Code / Cursor)", None),
+}
+
+
 def contacts_from_app():
     """Asks the Contacts app (macOS shows a one-time permission prompt)."""
     try:
         r = subprocess.run(["osascript", "-l", "JavaScript", "-e", JXA],
                            capture_output=True, text=True, timeout=240)
-        d = json.loads(r.stdout) if r.returncode == 0 else None
-    except (OSError, subprocess.TimeoutExpired, ValueError):
-        d = None
+    except subprocess.TimeoutExpired:
+        say("  Contacts didn't answer within 4 minutes, so skipping names.")
+        return {}
+    except OSError:
+        return {}
+    d = None
+    if r.returncode == 0:
+        try:
+            d = json.loads(r.stdout)
+        except ValueError:
+            pass
+    if d is None:
+        err = (r.stderr or "").strip()
+        if "-1743" in err or "Not authorized" in err or "not allowed" in err.lower():
+            app, bundle = TERMINALS.get(os.environ.get("TERM_PROGRAM", ""), ("your terminal app", None))
+            reset = (f"tccutil reset AppleEvents {bundle}" if bundle
+                     else "tccutil reset AppleEvents <your terminal's bundle id>")
+            say(f"  macOS blocked {app} from asking Contacts for names. To allow it:\n"
+                f"    System Settings ▸ Privacy & Security ▸ Automation ▸ {app} ▸ turn on Contacts\n"
+                f"  then run this again. If {app} isn't listed there, run\n"
+                f"    {reset}\n"
+                f"  and run this again to get the permission prompt back.")
+        else:
+            say(f"  Couldn't read Contacts: {err[-300:] or 'no details from macOS'}")
+        return {}
     names = {}
     if d:
         for name, phones, emails in zip(d["n"], d["ph"], d["em"]):
@@ -224,8 +255,12 @@ def load_names(args):
             names[ME] = cfg["me"]
     if args.me:
         names[ME] = args.me
-    say(f"Matched names for {len([k for k in names if k != ME]):,} phone numbers / emails"
-        if names else "No contact names found, so people will show as the last digits of their number.")
+    if [k for k in names if k != ME]:
+        say(f"Matched names for {len([k for k in names if k != ME]):,} phone numbers / emails")
+    else:
+        say("No contact names found, so people will show as the last digits of their number.\n"
+            "  Workaround: in Contacts, select all (⌘A) ▸ File ▸ Export ▸ Export vCard…, then run\n"
+            "  again with  --vcf ~/Desktop/Contacts.vcf")
     return names
 
 

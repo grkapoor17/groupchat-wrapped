@@ -98,6 +98,8 @@ Any phone numbers and emails that end up with the same name count as one person.
 
 ## FAQ
 
+**Everyone shows up as `…1234`.** macOS blocked your terminal from asking Contacts for names (the tool prints this). Go to System Settings → Privacy & Security → Automation → Terminal and turn on Contacts. If Terminal isn't listed, run `tccutil reset AppleEvents com.apple.Terminal` and run the tool again to get the prompt. Or skip it: export your contacts (Contacts → select all → File → Export → Export vCard) and add `--vcf ~/Desktop/Contacts.vcf`.
+
 **Someone shows up as `…1234` or `ab…@icloud.com`.** That number or email isn't on a contact card, often because they text from an Apple ID email. Add it to their card in Contacts, or map it with `--names`.
 
 **The numbers look low.** If "Messages in iCloud" is on, your Mac might not have downloaded your full history. The deck only sees what's in this Mac's database.
