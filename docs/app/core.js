@@ -151,6 +151,26 @@ they're theyre i'd you'll youll you'd youd we've weve they've theyve would've co
     return names;
   }
 
+  /** Names from macOS's own Contacts database (AddressBook-v22.abcddb). */
+  function contactsFromAddressBook(SQL, dbBytes, walBytes) {
+    const db = openDatabase(SQL, dbBytes, walBytes);
+    try {
+      const who = new Map(rows(db,
+        `select Z_PK, coalesce(nullif(trim(coalesce(ZFIRSTNAME,'')||' '||coalesce(ZLASTNAME,'')),''), ZORGANIZATION)
+         from ZABCDRECORD`).filter((r) => r[1]));
+      const names = {};
+      const add = (h, n) => {
+        const k = normHandle(h);
+        if (k && n && !(k in names)) names[k] = n.trim();
+      };
+      for (const [owner, val] of rows(db, "select ZOWNER, ZFULLNUMBER from ZABCDPHONENUMBER")) add(val, who.get(owner));
+      for (const [owner, val] of rows(db, "select ZOWNER, ZADDRESS from ZABCDEMAILADDRESS")) add(val, who.get(owner));
+      return names;
+    } finally {
+      db.close();
+    }
+  }
+
   function fallbackLabel(h) {
     if (h.includes("@")) {
       const [user, dom] = h.split("@");
@@ -507,7 +527,7 @@ they're theyre i'd you'll youll you'd youd we've weve they've theyve would've co
       .replace("__OGTITLE__", () => `${data.chat} · ${data.year} Wrapped`.replace(/"/g, "&quot;"));
   }
 
-  const api = { ME, openDatabase, applyWal, normHandle, parseVcf, labelFor, decodeAttributed,
+  const api = { ME, openDatabase, applyWal, normHandle, parseVcf, contactsFromAddressBook, labelFor, decodeAttributed,
                 listChats, participants, wrapped, render };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.GCW = api;

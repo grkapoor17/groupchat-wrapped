@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; frame-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Group Chat Wrapped · your iMessage group chat's year in review</title>
 <meta name="description" content="A year-in-review story for your iMessage group chats: who carried the chat, the driest texter, message of the year and a full awards ceremony. Made in your browser. Your messages never leave your computer.">
 <meta property="og:title" content="Group Chat Wrapped 🎁">
@@ -118,19 +119,20 @@ footer p{margin:6px 0}
     <div class="body">
       <ol class="howto">
         <li><b>Quit Messages</b> so your latest texts are included.</li>
-        <li>In <b>Finder</b>, press <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>G</kbd>, paste <code>~/Library/Messages</code><button class="copy" data-copy="~/Library/Messages">Copy</button> and press Return.</li>
-        <li>Drag <b>chat.db</b> onto the box below. If there's a <b>chat.db-wal</b> file, drag it in too (now or right after): it holds your newest texts.</li>
+        <li>In <b>Finder</b>, press <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>G</kbd>, paste <code>~/Library</code><button class="copy" data-copy="~/Library">Copy</button> and press Return.</li>
+        <li>Drag the <b>Messages</b> folder onto the box below.</li>
       </ol>
       <label class="drop" id="drop">
         <input type="file" id="dbfile" multiple hidden>
-        <div class="big">Drop chat.db here</div>
-        <div class="small">or click to choose it · it stays on your computer</div>
+        <div class="big">Drop the Messages folder here</div>
+        <div class="small">Only chat.db and chat.db-wal are read from it, and nothing is uploaded · or click to choose chat.db</div>
       </label>
       <div class="status" id="s1"></div>
       <details class="help">
         <summary>Trouble with this step?</summary>
+        <p><b>Dropping the folder doesn't work:</b> open the Messages folder and drag <b>chat.db</b> (and <b>chat.db-wal</b>) instead.</p>
         <p><b>"Couldn't read the file":</b> macOS protects the Messages folder. Select chat.db in Finder, copy it (⌘C), click your Desktop, paste (⌘V), and drag the copy here instead.</p>
-        <p><b>Using the file picker:</b> press ⇧⌘G inside the dialog and paste <code>~/Library/Messages</code> there too.</p>
+        <p><b>Using the file picker:</b> press ⇧⌘G inside the dialog and paste <code>~/Library/Messages</code>, then pick chat.db.</p>
         <p><b>Big file:</b> chat.db is often 0.2–2 GB. Reading it takes a few seconds, all on your computer.</p>
       </details>
       <p class="fine">No Mac handy? <button class="copy" id="sample" style="font-size:13px">Try it with a made-up chat</button></p>
@@ -140,19 +142,21 @@ footer p{margin:6px 0}
   <section class="step locked" id="step2">
     <div class="step-h"><div class="num">2</div><h2>Show names, not phone numbers</h2><span class="pill">Recommended</span></div>
     <div class="body">
-      <p class="sub" style="margin:0 0 12px">Your browser can't open Contacts on its own, so export them once. It takes about 20 seconds, and the file stays on your computer.</p>
+      <p class="sub" style="margin:0 0 12px">Hand over your contacts the same way, so people show up by name.</p>
       <ol class="howto">
-        <li>Open the <b>Contacts</b> app and click <b>All Contacts</b> in the sidebar.</li>
-        <li>Press <kbd>⌘</kbd> <kbd>A</kbd> to select everyone.</li>
-        <li>Choose <b>File ▸ Export ▸ Export vCard…</b> and save it to your Desktop.</li>
-        <li>Drag the saved file onto the box below.</li>
+        <li>In <b>Finder</b>, press <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>G</kbd>, paste <code>~/Library/Application Support</code><button class="copy" data-copy="~/Library/Application Support">Copy</button> and press Return.</li>
+        <li>Drag the <b>AddressBook</b> folder onto the box below.</li>
       </ol>
       <label class="drop" id="vcfdrop">
         <input type="file" id="vcffile" accept=".vcf,text/vcard,text/x-vcard" hidden>
-        <div class="big">Drop your contacts here</div>
-        <div class="small">the .vcf file you just exported · or click to choose it</div>
+        <div class="big">Drop the AddressBook folder here</div>
+        <div class="small">Only names, phone numbers and emails are read, and nothing is uploaded</div>
       </label>
       <div class="status" id="svcf"></div>
+      <details class="help" id="vcfhelp">
+        <summary>Another way: export a contacts file</summary>
+        <p>Open <b>Contacts</b>, click <b>All Contacts</b>, press ⌘A, choose <b>File ▸ Export ▸ Export vCard…</b>, and drop the saved .vcf file on the box above.</p>
+      </details>
       <p class="fine">Rather not? <a href="#step3" id="skipnames">Skip this step</a> and type names for the people in your chat in step 4.</p>
     </div>
   </section>

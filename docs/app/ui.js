@@ -72,32 +72,96 @@
     }
   }
 
-  // ---- step 1: open chat.db (+ chat.db-wal, dropped together or one after the other)
+  // ---- what got dropped: folders (Messages, AddressBook) or loose files
   const baseName = (f) => f.name.replace(/ copy$/i, "").replace(/ copy\./i, ".");
   const isWal = (f) => /-wal$/i.test(baseName(f));
   const isShm = (f) => /-shm$/i.test(baseName(f));
   const isVcf = (f) => /\.vcf$/i.test(f.name);
+  const isAbDb = (f) => /\.abcddb$/i.test(baseName(f));
+  const isAbWal = (f) => /\.abcddb-wal$/i.test(baseName(f));
 
-  async function openFiles(list) {
-    const files = [...list];
-    if (!files.length) return;
-    const vcf = files.find(isVcf);
-    const rest = files.filter((f) => !isVcf(f) && !isShm(f));
-    if (vcf && !rest.length) return loadVcf(vcf);
-    const wal = rest.find(isWal);
-    const db = rest.find((f) => !isWal(f));
-    if (!db && !wal) return status("#s1", "err", "Drop the file called <b>chat.db</b> (and <b>chat.db-wal</b> if it's there).");
+  // Read a named file / folder inside a dropped folder without listing anything else.
+  const fileAt = (dir, path) => new Promise((res) =>
+    dir.getFile(path, {}, (fe) => fe.file(res, () => res(null)), () => res(null)));
+  const dirAt = (dir, path) => new Promise((res) => dir.getDirectory(path, {}, res, () => res(null)));
+  async function subdirs(dir) {
+    const reader = dir.createReader(), out = [];
+    for (;;) {
+      const batch = await new Promise((res) => reader.readEntries(res, () => res([])));
+      if (!batch.length) return out;
+      out.push(...batch.filter((e) => e.isDirectory));
+    }
+  }
+  async function addressBookIn(root) {
+    // One database per account under Sources/, plus one at the top (same order as the CLI).
+    const out = [];
+    const one = async (d) => {
+      const db = await fileAt(d, "AddressBook-v22.abcddb");
+      if (db) out.push({ db, wal: await fileAt(d, "AddressBook-v22.abcddb-wal") });
+    };
+    const sources = await dirAt(root, "Sources");
+    if (sources) for (const d of await subdirs(sources)) await one(d);
+    await one(root);
+    return out;
+  }
+  async function gather(dataTransfer) {
+    const got = { db: null, wal: null, vcf: null, ab: [], folders: [] };
+    const items = [...(dataTransfer.items || [])];
+    const entries = items.map((i) => (i.webkitGetAsEntry ? i.webkitGetAsEntry() : null)).filter(Boolean);
+    const loose = entries.length ? [] : [...dataTransfer.files];
+    for (const e of entries) {
+      if (e.isFile) { loose.push(await new Promise((res) => e.file(res, () => res(null)))); continue; }
+      got.folders.push(e.name);
+      for (const base of ["", "Messages/"]) {                       // the Messages folder (or Library)
+        const db = await fileAt(e, base + "chat.db");
+        if (db) { got.db = db; got.wal = await fileAt(e, base + "chat.db-wal"); break; }
+      }
+      for (const base of ["", "AddressBook", "Application Support/AddressBook"]) {
+        const root = base ? await dirAt(e, base) : e;
+        const found = root ? await addressBookIn(root) : [];
+        if (found.length) { got.ab.push(...found); break; }
+      }
+    }
+    sortLoose(loose.filter(Boolean), got);
+    return got;
+  }
+  function sortLoose(files, got) {
+    const abWals = files.filter(isAbWal);
+    for (const f of files) {
+      if (isShm(f) || isAbWal(f)) continue;
+      if (isVcf(f)) got.vcf = f;
+      else if (isAbDb(f)) got.ab.push({ db: f, wal: abWals.find((w) => baseName(w).startsWith(baseName(f))) || null });
+      else if (isWal(f)) got.wal = f;
+      else got.db = f;
+    }
+    return got;
+  }
+  async function handle(got, where) {
+    const any = got.db || got.wal || got.vcf || got.ab.length;
+    if (!any) {
+      const what = got.folders.length ? `the “${esc(got.folders[0])}” folder` : "that";
+      return status(where, "err", `Couldn't find chat.db or a contacts database in ${what}. ` +
+        (where === "#svcf" ? "Drop the <b>AddressBook</b> folder from <code>~/Library/Application Support</code>."
+          : "Drop the <b>Messages</b> folder from <code>~/Library</code>."));
+    }
+    if (got.ab.length) await loadAddressBook(got.ab);
+    if (got.vcf) await loadVcf(got.vcf);
+    if (got.db || got.wal) await openMessages(got.db, got.wal, got.folders);
+  }
+
+  // ---- step 1: open chat.db (+ chat.db-wal, together or one after the other)
+  async function openMessages(db, wal, folders) {
     if (wal) st.walFile = wal;
     if (db) st.dbFile = db;
     if (!st.dbFile) {
-      return status("#s1", "ok", "✓ Got chat.db-wal. Now drop <b>chat.db</b> from the same folder.");
+      return status("#s1", "ok", "✓ Got chat.db-wal. Now drop the <b>Messages</b> folder or <b>chat.db</b>.");
     }
     const adding = !db && wal && st.loaded;      // just adding the -wal to an open database
     const keep = st.chat && st.chat.ids.join();
     lockFrom(2);
     step(1).classList.remove("done");
     status("#s1", "work", adding ? "Adding your newest texts…"
-      : `Reading ${esc(st.dbFile.name)} (${size(st.dbFile.size)}). Everything stays on your computer…`);
+      : `Reading chat.db (${size(st.dbFile.size)}). Everything stays on your computer…`);
     try {
       const r = await call("open", { db: st.dbFile, wal: st.walFile });
       st.loaded = true;
@@ -109,13 +173,13 @@
       for (let y = r.last; y >= r.first; y--) sel.add(new Option(String(y), String(y)));
       st.year = prevYear && prevYear >= r.first && prevYear <= r.last ? prevYear : r.last >= now ? now : r.last;
       sel.value = String(st.year);
-      status("#s1", "ok", st.walFile ? "✓ Got your messages, including the newest ones." :
-        "✓ Got your messages. <span style='color:var(--muted)'>(Drop chat.db-wal too if you want texts from the last few hours.)</span>");
+      const read = `chat.db (${size(st.dbFile.size)})` + (st.walFile ? ` and chat.db-wal (${size(st.walFile.size)})` : "");
+      status("#s1", "ok", `✓ Read ${read}${folders && folders.length ? ". Nothing else in the folder was opened." : "."}` +
+        (st.walFile ? "" : " <span style='color:var(--muted)'>(Drop chat.db-wal too for texts from the last few hours.)</span>"));
       done(1);
       unlock(2);
       unlock(3);
       if (Object.keys(st.names).length) done(2);
-      if (vcf) await loadVcf(vcf);
       await loadChats();
       const again = keep && st.chats.find((c) => c.ids.join() === keep);
       if (again) await selectChat(again, { quiet: true });
@@ -127,22 +191,38 @@
   }
 
   // ---- step 2: contacts
+  async function namesAdded(found, how) {
+    const n = Object.keys(found).length;
+    for (const [k, v] of Object.entries(found)) if (!st.names[k]) st.names[k] = v;
+    status("#svcf", "ok", `✓ Got names for ${n.toLocaleString()} phone numbers and emails ${how}.`);
+    done(2);
+    if (st.loaded) {
+      await loadChats();
+      if (st.chat) {
+        const again = st.chats.find((c) => c.ids.join() === st.chat.ids.join());
+        if (again) st.chat = again;
+        renderPeople();
+      } else scrollTo(3);
+    }
+  }
+  async function loadAddressBook(sources) {
+    status("#svcf", "work", "Reading your contacts…");
+    try {
+      const { names } = await call("contacts", { sources });
+      if (!Object.keys(names).length) throw { code: "EMPTY" };
+      await namesAdded(names, `from ${sources.length} contacts database${sources.length > 1 ? "s" : ""}. Only names, numbers and emails were read`);
+    } catch (e) {
+      status("#svcf", "err", e && e.code === "UNREADABLE"
+        ? "macOS didn't let your browser read the contacts folder. Use the vCard export below instead."
+        : "Couldn't find any contacts in that folder. Try the vCard export below instead.");
+      $("#vcfhelp").open = true;
+    }
+  }
   async function loadVcf(file) {
     try {
       const found = GCW.parseVcf(await file.text());
-      const n = Object.keys(found).length;
-      if (!n) throw new Error("empty");
-      for (const [k, v] of Object.entries(found)) if (!st.names[k]) st.names[k] = v;
-      status("#svcf", "ok", `✓ Got names for ${n.toLocaleString()} phone numbers and emails.`);
-      done(2);
-      if (st.loaded) {
-        await loadChats();
-        if (st.chat) {
-          const again = st.chats.find((c) => c.ids.join() === st.chat.ids.join());
-          if (again) st.chat = again;
-          renderPeople();
-        } else scrollTo(3);
-      }
+      if (!Object.keys(found).length) throw new Error("empty");
+      await namesAdded(found, "from your export");
     } catch (e) {
       status("#svcf", "err", "Couldn't find any contacts in that file. Export it from Contacts with File ▸ Export ▸ Export vCard….");
     }
@@ -267,26 +347,27 @@
   $("#again").addEventListener("click", () => scrollTo(3));
 
   // ---- drag & drop, pickers, copy buttons
-  for (const [zone, input, handler] of [["#drop", "#dbfile", openFiles], ["#vcfdrop", "#vcffile", (f) => loadVcf(f[0])]]) {
+  for (const [zone, input, where] of [["#drop", "#dbfile", "#s1"], ["#vcfdrop", "#vcffile", "#svcf"]]) {
     const z = $(zone);
     z.addEventListener("dragover", (e) => { e.preventDefault(); z.classList.add("over"); });
     z.addEventListener("dragleave", () => z.classList.remove("over"));
-    z.addEventListener("drop", (e) => {
+    z.addEventListener("drop", async (e) => {
       e.preventDefault();
       e.stopPropagation();
       z.classList.remove("over");
-      if (e.dataTransfer.files.length) handler(e.dataTransfer.files);
+      handle(await gather(e.dataTransfer), where);
     });
     $(input).addEventListener("change", (e) => {
-      if (e.target.files.length) handler(e.target.files);
+      const files = [...e.target.files];
       e.target.value = "";
+      if (files.length) handle(sortLoose(files, { db: null, wal: null, vcf: null, ab: [], folders: [] }), where);
     });
   }
   // A drop anywhere else on the page shouldn't navigate away from it.
   window.addEventListener("dragover", (e) => e.preventDefault());
-  window.addEventListener("drop", (e) => {
+  window.addEventListener("drop", async (e) => {
     e.preventDefault();
-    if (e.dataTransfer.files.length) openFiles(e.dataTransfer.files);
+    handle(await gather(e.dataTransfer), "#s1");
   });
   document.querySelectorAll("[data-copy]").forEach((b) => b.addEventListener("click", async (e) => {
     e.preventDefault();
@@ -306,7 +387,7 @@
     ]);
     for (const [h, n] of Object.entries(cfg.handles || {})) st.names[GCW.normHandle(h)] = n;
     status("#svcf", "ok", "✓ The made-up chat comes with names already.");
-    await openFiles([new File([db], "chat.db")]);
+    await openMessages(new File([db], "chat.db"), null, []);
   }
   $("#sample").addEventListener("click", (e) => { e.preventDefault(); loadSample(); });
 

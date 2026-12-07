@@ -40,6 +40,18 @@ self.onmessage = async ({ data: msg }) => {
       const [lo, hi] = r.length ? r[0].values[0] : [null, null];
       const toYear = (d) => new Date((d > 1e12 ? d / 1e9 + APPLE_EPOCH : d + APPLE_EPOCH) * 1000).getFullYear();
       reply(id, "opened", { first: lo ? toYear(lo) : null, last: hi ? toYear(hi) : null });
+    } else if (msg.type === "contacts") {
+      // One AddressBook database per account (iCloud, Google, On My Mac…); first name wins.
+      const SQL = await ready;
+      const names = {};
+      for (const src of msg.sources) {
+        const bytes = await readBytes(src.db);
+        const wal = src.wal ? await readBytes(src.wal) : null;
+        try {
+          for (const [k, v] of Object.entries(GCW.contactsFromAddressBook(SQL, bytes, wal))) if (!(k in names)) names[k] = v;
+        } catch (e) { /* skip a database we can't parse */ }
+      }
+      reply(id, "contacts", { names });
     } else if (msg.type === "chats") {
       const chats = GCW.listChats(db, msg.names, msg.year)
         .map((c) => ({ ids: c.ids, name: c.name, named: c.named, n: c.n, size: c.handles.length + 1 }));

@@ -126,5 +126,42 @@ def build(out_dir, seed=7):
     return path
 
 
+def build_addressbook(out_dir):
+    """A fake ~/Library/Application Support/AddressBook folder for the demo people."""
+    def make(path, people):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        if os.path.exists(path):
+            os.remove(path)
+        con = sqlite3.connect(path)
+        con.executescript("""
+        create table ZABCDRECORD (Z_PK integer primary key, ZFIRSTNAME text, ZLASTNAME text, ZORGANIZATION text);
+        create table ZABCDPHONENUMBER (Z_PK integer primary key, ZOWNER integer, ZFULLNUMBER text);
+        create table ZABCDEMAILADDRESS (Z_PK integer primary key, ZOWNER integer, ZADDRESS text);
+        """)
+        for pk, (first, last, org, phones, emails) in enumerate(people, 1):
+            con.execute("insert into ZABCDRECORD values (?,?,?,?)", (pk, first, last, org))
+            for ph in phones:
+                con.execute("insert into ZABCDPHONENUMBER (ZOWNER, ZFULLNUMBER) values (?,?)", (pk, ph))
+            for em in emails:
+                con.execute("insert into ZABCDEMAILADDRESS (ZOWNER, ZADDRESS) values (?,?)", (pk, em))
+        con.commit()
+        con.close()
+
+    root = os.path.join(out_dir, "AddressBook")
+    make(os.path.join(root, "Sources", "0000-FAKE-ICLOUD", "AddressBook-v22.abcddb"), [
+        ("Alex", "Rivera", None, ["+1 (555) 010-0001"], ["alex@example.com"]),
+        ("Sam", "Chen", None, ["555.010.0002"], []),
+        ("Jordan", "Patel", None, ["+15550100003"], []),
+        (None, None, "Beach House Rentals", ["+1 555 010 0099"], []),
+    ])
+    make(os.path.join(root, "AddressBook-v22.abcddb"), [
+        ("Taylor", "Brooks", None, ["(555) 010-0004"], []),
+        ("Alexander", "Rivera", None, ["+1 555 010 0001"], []),   # loses to the Sources copy
+    ])
+    return root
+
+
 if __name__ == "__main__":
-    print(build(sys.argv[1] if len(sys.argv) > 1 else "demo-data"))
+    out = sys.argv[1] if len(sys.argv) > 1 else "demo-data"
+    print(build(out))
+    print(build_addressbook(out))

@@ -42,7 +42,7 @@ function diff(a, b, p = "", out = []) {
   let [dbDir, chatName, namesFile, vcf] = process.argv.slice(2);
   if (!dbDir) {
     dbDir = fs.mkdtempSync(path.join(os.tmpdir(), "gcw-parity-"));
-    execFileSync("python3", [path.join(ROOT, "tests/make_demo_db.py"), dbDir]);
+    execFileSync("python3", [path.join(ROOT, "tests/make_demo_db.py"), dbDir]);  // also builds AddressBook/
     chatName = "Beach House Crew";
     namesFile = path.join(dbDir, "names.json");
   }
@@ -79,6 +79,28 @@ print(json.dumps(g.wrapped(con, chat, names, ${year}), ensure_ascii=False))
   }
   const chat = core.listChats(db, names, year).find((c) => c.name === chatName);
   const jsData = core.wrapped(db, chat, names, year);
+
+  if (process.argv.length <= 2) {
+    // Contacts database reader: Python vs JavaScript on the fake AddressBook folder.
+    const ab = path.join(dbDir, "AddressBook");
+    const pyNames = JSON.parse(execFileSync("python3", ["-c", `
+import json, sys
+sys.path.insert(0, ${JSON.stringify(ROOT)})
+import groupchat_wrapped as g
+g.ADDRESSBOOK = ${JSON.stringify(ab)}
+print(json.dumps(g.contacts_from_addressbook()))`]).toString());
+    const jsNames = {};
+    const srcs = fs.readdirSync(path.join(ab, "Sources")).map((d) => path.join(ab, "Sources", d)).concat([ab]);
+    for (const dir of srcs) {
+      const f = path.join(dir, "AddressBook-v22.abcddb");
+      if (!fs.existsSync(f)) continue;
+      for (const [k, v] of Object.entries(core.contactsFromAddressBook(SQL, new Uint8Array(fs.readFileSync(f)), null)))
+        if (!(k in jsNames)) jsNames[k] = v;
+    }
+    const same = JSON.stringify(pyNames) === JSON.stringify(jsNames);
+    console.log(`contacts py=${Object.keys(pyNames).length} js=${Object.keys(jsNames).length} → ${same ? "MATCH" : "MISMATCH"}`);
+    if (!same || jsNames["5550100001"] !== "Alex Rivera") process.exit(1);
+  }
 
   const d = diff(round(pyData), round(jsData));
   console.log(`messages py=${pyData.total} js=${jsData.total} · tapbacks py=${pyData.reactions} js=${jsData.reactions}`);
